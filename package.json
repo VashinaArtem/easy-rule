@@ -1,9 +1,9 @@
 {
-  "name": "prostoe-pravilo",
+  "name": "easy-rule",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "«Простое правило» — онлайн-выставка о красоте математики",
+  "description": "Easy Rule — an online exhibition on the beauty of mathematics",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",

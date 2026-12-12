@@ -1,5 +1,5 @@
 export class WebGLUnavailableError extends Error {
-  constructor(message = 'WebGL2 недоступен') {
+  constructor(message = 'WebGL2 unavailable') {
     super(message);
   }
 }

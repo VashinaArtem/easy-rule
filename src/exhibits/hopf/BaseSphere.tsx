@@ -108,7 +108,7 @@ export function BaseSphere({ points, ring, pending, north, disabled, onPick }: P
       data-disabled={disabled}
       onPointerDown={handle}
       role="img"
-      aria-label={`Базовая сфера, вид с ${north ? 'северного' : 'южного'} полюса. ${disabled ? '' : 'Нажмите, чтобы выбрать точку.'}`}
+      aria-label={`Base sphere, view from the ${north ? 'north' : 'south'} pole. ${disabled ? '' : 'Click to pick a point.'}`}
     />
   );
 }

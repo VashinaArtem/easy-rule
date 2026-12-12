@@ -111,23 +111,25 @@ export function meanSquareError(z: Pt[], coefs: Coef[], count: number): number {
 
 /* ---------- Ready-made contours (y axis up) ---------- */
 
+import type { Localized } from '../../i18n/lang';
+
 const sampleFn = (f: (t: number) => Pt, n = 600): Pt[] => Array.from({ length: n }, (_, i) => f((2 * Math.PI * i) / n));
 
 export interface Contour {
   id: string;
-  name: string;
+  name: Localized;
   points: () => Pt[];
 }
 
 export const contours: Contour[] = [
   {
     id: 'heart',
-    name: 'Сердце',
+    name: { ru: 'Сердце', en: 'Heart' },
     points: () => sampleFn((t) => [16 * Math.sin(t) ** 3, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]),
   },
   {
     id: 'star',
-    name: 'Звезда',
+    name: { ru: 'Звезда', en: 'Star' },
     points: () =>
       Array.from({ length: 5 }, (_, i) => {
         const a = Math.PI / 2 + (2 * Math.PI * ((i * 2) % 5)) / 5;
@@ -136,7 +138,7 @@ export const contours: Contour[] = [
   },
   {
     id: 'square',
-    name: 'Квадрат',
+    name: { ru: 'Квадрат', en: 'Square' },
     points: () => [
       [-1, -1],
       [1, -1],
@@ -146,16 +148,17 @@ export const contours: Contour[] = [
   },
   {
     id: 'lemniscate',
-    name: 'Восьмёрка',
+    name: { ru: 'Восьмёрка', en: 'Figure eight' },
     points: () => sampleFn((t) => [Math.cos(t) / (1 + Math.sin(t) ** 2), (Math.sin(t) * Math.cos(t)) / (1 + Math.sin(t) ** 2)]),
   },
   {
     id: 'rose',
-    name: 'Цветок',
+    name: { ru: 'Цветок', en: 'Flower' },
     // Rose r = cos 3θ is closed after θ ∈ [0, π] (three petals).
-    points: () => Array.from({ length: 600 }, (_, i) => {
-      const t = (Math.PI * i) / 600;
-      return [Math.cos(3 * t) * Math.cos(t), Math.cos(3 * t) * Math.sin(t)] as Pt;
-    }),
+    points: () =>
+      Array.from({ length: 600 }, (_, i) => {
+        const t = (Math.PI * i) / 600;
+        return [Math.cos(3 * t) * Math.cos(t), Math.cos(3 * t) * Math.sin(t)] as Pt;
+      }),
   },
 ];

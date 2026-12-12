@@ -1,10 +1,14 @@
-import { Component, lazy, Suspense, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import { getHall, getOpenExhibit, neighbours } from '../exhibits/registry';
-import type { ArtworkProps, OpenExhibit } from '../exhibits/types';
+import { getHall, getOpenExhibit, neighbours, retiredExhibits } from '../exhibits/registry';
+import type { ArtworkProps, Hall, OpenExhibit } from '../exhibits/types';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useT } from '../i18n/lang';
+import { S } from '../i18n/strings';
 import { ArtworkError } from '../ui/controls';
+import { LangSwitch } from '../ui/LangSwitch';
 import { NotFound } from './NotFound';
+import { RoomContext, type SheetTab } from './room';
 import { usePageMeta } from './usePageMeta';
 
 const lazyCache = new Map<string, LazyExoticComponent<ComponentType<ArtworkProps>>>();
@@ -30,92 +34,135 @@ class ArtworkBoundary extends Component<{ children: ReactNode }, { error: string
 export function ExhibitPage() {
   const { workId } = useParams();
   const exhibit = getOpenExhibit(workId);
-  if (!exhibit) return <NotFound />;
-  return <Room key={exhibit.id} exhibit={exhibit} />;
+  if (!exhibit) {
+    const hall = workId ? retiredExhibits[workId] : undefined;
+    return hall ? <Retired hall={getHall(hall)!} /> : <NotFound />;
+  }
+  return <HallRoom key={exhibit.id} exhibit={exhibit} />;
 }
 
-function Room({ exhibit }: { exhibit: OpenExhibit }) {
-  usePageMeta(exhibit.title, 'night');
-  const reducedMotion = useReducedMotion();
-  const hall = getHall(exhibit.hall)!;
-  const { prev, next } = neighbours(exhibit.id);
-  const Artwork = artworkFor(exhibit);
-
+function Retired({ hall }: { hall: Hall }) {
+  const t = useT();
+  usePageMeta(S.retiredTitle, hall.id);
   return (
-    <div className="room">
-      <header className="room__bar">
-        <nav aria-label="Где вы" className="room__where">
-          <Link to="/" className="room__home">
-            Простое правило
-          </Link>
-          <Link to={`/hall/${hall.id}`} className="room__hall">
-            Зал {hall.numeral}. {hall.title}
-          </Link>
-        </nav>
-        <nav aria-label="Маршрут по выставке" className="room__route">
-          {prev ? (
-            <Link to={`/work/${prev.id}`} className="room__step" rel="prev">
-              <span className="room__step-dir">Назад</span>
-              <span className="room__step-title">{prev.title}</span>
-            </Link>
-          ) : null}
-          {next ? (
-            <Link to={`/work/${next.id}`} className="room__step" rel="next">
-              <span className="room__step-dir">Дальше</span>
-              <span className="room__step-title">{next.title}</span>
-            </Link>
-          ) : (
-            <Link to="/" className="room__step" rel="next">
-              <span className="room__step-dir">В фойе</span>
-              <span className="room__step-title">Конец маршрута</span>
-            </Link>
-          )}
-        </nav>
-      </header>
-
-      <main id="content" className="room__stage">
-        <ArtworkBoundary>
-          <Suspense fallback={<p className="room__loading">Работа загружается…</p>}>
-            <Artwork reducedMotion={reducedMotion} />
-          </Suspense>
-        </ArtworkBoundary>
-      </main>
-
-      <WallLabel exhibit={exhibit} />
-    </div>
+    <main id="content" className="not-found">
+      <h1>{t(S.retiredTitle)}</h1>
+      <p>
+        <Link className="text-link" to={`/hall/${hall.id}`}>
+          {t(S.retiredLink)} {hall.numeral}. {t(hall.title)}
+        </Link>
+      </p>
+    </main>
   );
 }
 
-/** Turns `e^{2πit}` into e<sup>2πit</sup>; everything else is plain text. */
-function renderRule(rule: string): ReactNode[] {
-  return rule.split(/\^\{([^}]*)\}/).map((part, i) => (i % 2 ? <sup key={i}>{part}</sup> : part));
+function RoomBar({ exhibit, hall }: { exhibit: OpenExhibit; hall: Hall }) {
+  const t = useT();
+  const { prev, next } = neighbours(exhibit.id);
+  return (
+    <header className="room__bar">
+      <nav aria-label={t(S.youAreHere)} className="room__where">
+        <Link to="/" className="room__home">
+          {t(S.site)}
+        </Link>
+        <Link to={`/hall/${hall.id}`} className="room__hall">
+          {hall.numeral}. {t(hall.title)}
+        </Link>
+      </nav>
+      <nav aria-label={t(S.route)} className="room__route">
+        {prev ? (
+          <Link to={`/work/${prev.id}`} className="room__step" rel="prev">
+            <span className="room__step-dir">{t(S.back)}</span>
+            <span className="room__step-title">{t(prev.title)}</span>
+          </Link>
+        ) : null}
+        {next ? (
+          <Link to={`/work/${next.id}`} className="room__step" rel="next">
+            <span className="room__step-dir">{t(S.next)}</span>
+            <span className="room__step-title">{t(next.title)}</span>
+          </Link>
+        ) : (
+          <Link to="/" className="room__step" rel="next">
+            <span className="room__step-dir">{t(S.toLobby)}</span>
+            <span className="room__step-title">{t(S.endOfRoute)}</span>
+          </Link>
+        )}
+        <LangSwitch className="room__lang" />
+      </nav>
+    </header>
+  );
 }
 
-function WallLabel({ exhibit }: { exhibit: OpenExhibit }) {
-  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 1100px) and (min-height: 760px)').matches);
+function ArtworkStage({ exhibit }: { exhibit: OpenExhibit }) {
+  const t = useT();
+  const reducedMotion = useReducedMotion();
+  const Artwork = artworkFor(exhibit);
   return (
-    <section className="label" data-open={open} aria-labelledby="label-title">
-      <div className="label__head">
-        <h1 id="label-title" className="label__title">
-          {exhibit.title}
-        </h1>
-        <p className="label__author">
-          {exhibit.author}
-          {exhibit.year ? `, ${exhibit.year}` : ''}
-        </p>
-        <p className="label__rule formula" translate="no">
-          {renderRule(exhibit.rule)}
-        </p>
+    <main id="content" className="room__stage">
+      <ArtworkBoundary>
+        <Suspense fallback={<p className="room__loading">{t(S.loading)}</p>}>
+          <Artwork reducedMotion={reducedMotion} />
+        </Suspense>
+      </ArtworkBoundary>
+    </main>
+  );
+}
+
+/** Room styled with its hall's tokens: full-bleed canvas, compact label, side sheet (spec v2 §3.5). */
+function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
+  const hall = getHall(exhibit.hall)!;
+  usePageMeta(exhibit.title, hall.id);
+  const t = useT();
+  const [rule, setRule] = useState<HTMLElement | null>(null);
+  const [hint, setHint] = useState<HTMLElement | null>(null);
+  const [understand, setUnderstand] = useState<HTMLElement | null>(null);
+  const [explore, setExplore] = useState<HTMLElement | null>(null);
+  const [sheet, setSheet] = useState<SheetTab | null>(null);
+
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sheet]);
+
+  return (
+    <RoomContext.Provider value={{ exhibit, rule, hint, understand, explore, sheet, setSheet }}>
+      <div className="room" data-room="hall" data-sheet={sheet ?? 'none'}>
+        <RoomBar exhibit={exhibit} hall={hall} />
+        <ArtworkStage exhibit={exhibit} />
+        <section className="hlabel" aria-labelledby="label-title">
+          <h1 id="label-title" className="hlabel__title">
+            {t(exhibit.title)}
+          </h1>
+          <p className="hlabel__rule formula" translate="no" ref={setRule} />
+          <p className="hlabel__hint" ref={setHint} aria-live="polite" />
+        </section>
+        <aside className="sheet" hidden={!sheet} aria-label={t(sheet === 'explore' ? S.explore : S.understand)}>
+          <div className="sheet__tabs" role="tablist">
+            {(['understand', 'explore'] as const).map((tab) => (
+              <button key={tab} type="button" role="tab" aria-selected={sheet === tab} onClick={() => setSheet(tab)}>
+                {t(tab === 'understand' ? S.understand : S.explore)}
+              </button>
+            ))}
+            <button type="button" className="sheet__close" onClick={() => setSheet(null)} aria-label={t(S.close)}>
+              ×
+            </button>
+          </div>
+          <div className="sheet__body" hidden={sheet !== 'understand'} role="tabpanel">
+            <p className="sheet__author">
+              {t(exhibit.author)}
+              {exhibit.year ? `, ${exhibit.year}` : ''}
+            </p>
+            {exhibit.note.map((p, i) => (
+              <p key={i}>{t(p)}</p>
+            ))}
+            <p className="sheet__howto">{t(exhibit.howTo)}</p>
+            <div ref={setUnderstand} />
+          </div>
+          <div className="sheet__body" hidden={sheet !== 'explore'} role="tabpanel" ref={setExplore} />
+        </aside>
       </div>
-      <div className="label__body" id="label-body" hidden={!open}>
-        {exhibit.note.map((p) => (
-          <p key={p.slice(0, 24)}>{p}</p>
-        ))}
-        <p className="label__howto">{exhibit.howTo}</p>
-      </div>
-      <button type="button" className="label__toggle" aria-expanded={open} aria-controls="label-body" onClick={() => setOpen((o) => !o)}>
-        {open ? 'Свернуть' : 'Об этой работе'}
-      </button>
-    </section>
+    </RoomContext.Provider>
   );
 }

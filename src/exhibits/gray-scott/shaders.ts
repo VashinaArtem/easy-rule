@@ -69,12 +69,18 @@ void main() {
   o = vec4(u, v, 0.0, 1.0);
 }`;
 
-/** Draws v with a relief shading; bilinear sampling by hand since float32 is not filterable. */
+/**
+ * Draws v as a bone-carved coral relief on charcoal, edges warmed by ember along |∇v| (spec v2 §5.7).
+ * Bilinear sampling by hand since RGBA32F is not linearly filterable everywhere.
+ */
 export const SHOW_FS = /* glsl */ `#version 300 es
 precision highp float;
 uniform sampler2D u_state;
 uniform ivec2 u_size;
 uniform vec2 u_canvas;
+uniform vec3 u_wall;
+uniform vec3 u_bone;
+uniform vec3 u_ember;
 out vec4 o;
 
 float vAt(ivec2 p) {
@@ -88,21 +94,10 @@ float sampleV(vec2 uv) {
   return mix(mix(vAt(i), vAt(i + ivec2(1, 0)), f.x), mix(vAt(i + ivec2(0, 1)), vAt(i + ivec2(1, 1)), f.x), f.y);
 }
 
-vec3 ramp(float t) {
-  vec3 a = vec3(0.043, 0.063, 0.141);
-  vec3 b = vec3(0.114, 0.196, 0.840);
-  vec3 c = vec3(0.640, 0.700, 1.000);
-  vec3 d = vec3(0.965, 0.905, 0.740);
-  if (t < 0.4) return mix(a, b, smoothstep(0.0, 0.4, t));
-  if (t < 0.75) return mix(b, c, smoothstep(0.4, 0.75, t));
-  return mix(c, d, smoothstep(0.75, 1.0, t));
-}
-
 void main() {
   float ca = u_canvas.x / u_canvas.y;
   float sa = float(u_size.x) / float(u_size.y);
   vec2 uv = gl_FragCoord.xy / u_canvas;
-  // "Cover": fill the canvas, cropping whichever side of the field is in excess.
   if (ca > sa) uv.y = (uv.y - 0.5) * (sa / ca) + 0.5;
   else uv.x = (uv.x - 0.5) * (ca / sa) + 0.5;
 
@@ -110,9 +105,24 @@ void main() {
   vec2 e = 1.0 / vec2(u_size);
   float dx = sampleV(uv + vec2(e.x, 0.0)) - sampleV(uv - vec2(e.x, 0.0));
   float dy = sampleV(uv + vec2(0.0, e.y)) - sampleV(uv - vec2(0.0, e.y));
-  float t = smoothstep(0.02, 0.42, v);
-  vec3 col = ramp(t);
-  float shade = clamp(dot(vec2(dx, dy), vec2(-0.7, 0.7)) * 5.0, -0.6, 0.6);
-  col *= 1.0 + shade * 0.7 * smoothstep(0.0, 0.1, v);
-  o = vec4(col, 1.0);
+  float grad = length(vec2(dx, dy));
+
+  // Soft cast shadow on the charcoal substrate from key light top-left.
+  float vSh = max(sampleV(uv + vec2(-2.5, 2.5) * e), sampleV(uv + vec2(-5.0, 5.0) * e) * 0.7);
+  float shadow = 1.0 - 0.55 * smoothstep(0.06, 0.3, vSh) * (1.0 - smoothstep(0.08, 0.25, v));
+
+  vec3 N = normalize(vec3(-dx * 15.0, -dy * 15.0, 1.0));
+  vec3 L = normalize(vec3(-0.55, 0.62, 0.56));
+  float ndl = max(0.0, dot(N, L));
+  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+  float spec = pow(max(0.0, dot(N, H)), 24.0) * 0.14;
+
+  float mask = smoothstep(0.04, 0.24, v);
+  float ridge = smoothstep(0.025, 0.14, grad) * mask;
+  vec3 base = u_wall * shadow;
+  vec3 coral = mix(u_bone * (0.28 + 0.82 * ndl) + spec, u_ember * (0.55 + 0.65 * ndl), ridge * 0.68);
+  vec3 col = mix(base, coral, mask);
+
+  float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  o = vec4(clamp(col + dither / 255.0, 0.0, 1.0), 1.0);
 }`;

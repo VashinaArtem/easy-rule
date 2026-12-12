@@ -1,4 +1,5 @@
-import { createFullscreenTriangle, createProgram, FULLSCREEN_VS, getGL2, type Program } from '../../gl/gl';
+import { createFullscreenTriangle, createProgram, FULLSCREEN_VS, getGL2, hexToRgb, type Program } from '../../gl/gl';
+import { themes } from '../../theme/halls';
 import { INIT_FS, SHOW_FS, STEP_FS } from './shaders';
 
 export interface StepParams {
@@ -26,7 +27,7 @@ export class GrayScottSim {
     this.gl = getGL2(canvas);
     const gl = this.gl;
     if (!gl.getExtension('EXT_color_buffer_float')) {
-      throw new Error('Нужны текстуры с плавающей точкой (расширение EXT_color_buffer_float), а этот браузер или видеокарта их не поддерживает.');
+      throw new Error('Floating-point textures (EXT_color_buffer_float) are required, but this browser or GPU does not support them.');
     }
     this.width = width;
     this.height = height;
@@ -44,7 +45,7 @@ export class GrayScottSim {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-        throw new Error('Видеокарта не умеет рисовать в текстуры с плавающей точкой.');
+        throw new Error('GPU cannot render to floating-point textures.');
       }
       this.tex.push(tex);
       this.fbo.push(fbo);
@@ -103,6 +104,9 @@ export class GrayScottSim {
     gl.uniform1i(this.showProg.u.u_state, 0);
     gl.uniform2i(this.showProg.u.u_size, this.width, this.height);
     gl.uniform2f(this.showProg.u.u_canvas, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.uniform3f(this.showProg.u.u_wall, ...hexToRgb(themes.chaos.wall));
+    gl.uniform3f(this.showProg.u.u_bone, ...hexToRgb(themes.chaos.materials.bone));
+    gl.uniform3f(this.showProg.u.u_ember, ...hexToRgb(themes.chaos.materials.ember));
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

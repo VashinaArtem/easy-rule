@@ -1,53 +1,81 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { compositionZone } from '../../app/composition';
+import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { intCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
-import { ActionButton, Choice, Group, Panel, Slider, Toggle } from '../../ui/controls';
-import { formatNumber } from '../escape-time/format';
+import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { themes } from '../../theme/halls';
+import { Group, Slider, Toggle } from '../../ui/controls';
+import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
 import { chords, envelopeCurve, famous } from './math';
 
 const kCodec = numberCodec(1, 60, 2);
 const nCodec = intCodec(10, 720);
 const K_MAX_PLAY = 24;
-const RATE = 0.35; // multiplier units per second while playing
+const RATE = 0.35;
 
-const STOPS: [number, number, number][] = [
-  [140, 155, 255],
-  [233, 236, 243],
-  [244, 214, 150],
-  [240, 138, 36],
-];
-const BANDS = 14;
+const WALL = themes.harmony.wall;
+const BRASS = themes.harmony.materials.brass;
+const MILK = themes.harmony.materials.milk;
 
-function bandColor(t: number): [number, number, number] {
-  const s = t * (STOPS.length - 1);
-  const i = Math.min(STOPS.length - 2, Math.floor(s));
-  const f = s - i;
-  return STOPS[i].map((v, c) => Math.round(v + (STOPS[i + 1][c] - v) * f)) as [number, number, number];
-}
+const L: Record<string, Localized> = {
+  aria: {
+    ru: 'Таблица умножения на круге: {n} точек, множитель {k}. Хорды огибают гладкую кривую.',
+    en: 'Multiplication table on a circle: {n} points, multiplier {k}. Chords wrap a smooth curve.',
+  },
+  kLabel: { ru: 'Множитель k', en: 'Multiplier k' },
+  nLabel: { ru: 'Число точек n', en: 'Point count n' },
+  cardioid: { ru: 'Огибающая — кардиоида: одно остриё.', en: 'Envelope is a cardioid: one cusp.' },
+  epicycloid: { ru: 'Огибающая — эпициклоида с {c} остриями.', en: 'Envelope is an epicycloid with {c} cusps.' },
+  lace: {
+    ru: 'При дробном k огибающая не замыкается за один оборот: хорды сплетаются в кружево.',
+    en: 'With fractional k the envelope does not close in one turn: chords weave into lace.',
+  },
+  curves: { ru: 'Кривые', en: 'Curves' },
+  play: { ru: 'Плавно менять k', en: 'Slowly increase k' },
+  stop: { ru: 'Остановить', en: 'Stop' },
+  more: { ru: 'Подробнее', en: 'More' },
+  rule: { ru: 'Правило', en: 'Rule' },
+  showEnvelope: { ru: 'Показывать огибающую', en: 'Show envelope' },
+  status: { ru: 'Хорд: {n}, множитель k = {k}', en: 'Chords: {n}, multiplier k = {k}' },
+};
 
-function layout(W: number, H: number) {
-  const wide = W > 1000;
-  return { S: Math.min(W, H) * (wide ? 0.33 : 0.42), cx: W * (wide ? 0.54 : 0.5), cy: H / 2 };
+function layout(W: number, H: number, sideOpen: boolean) {
+  const z = compositionZone(W, H, sideOpen);
+  return { S: Math.min(z.w, z.h) * 0.45, cx: z.x + z.w * 0.5, cy: z.y + z.h * 0.5 };
 }
 
 export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
+  const lang = useLang();
+  const t = useT();
+  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [k, setK] = useUrlState('k', 2, kCodec);
   const [n, setN] = useUrlState('n', 300, nCodec);
   const [playing, setPlaying] = useState(false);
   const [showEnvelope, setShowEnvelope] = useState(true);
-  const live = useRef({ k, n, playing, showEnvelope });
+  const [menu, setMenu] = useState(false);
+  const live = useRef({ k, n, playing, showEnvelope, sheet: room.sheet });
   const kAnim = useRef(k);
   const lastSync = useRef(0);
   const dirty = useRef(true);
 
   useEffect(() => {
-    live.current = { k, n, playing, showEnvelope };
+    live.current = { k, n, playing, showEnvelope, sheet: room.sheet };
     if (!playing) kAnim.current = k;
     dirty.current = true;
-  }, [k, n, playing, showEnvelope]);
+  }, [k, n, playing, showEnvelope, room.sheet]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [menu]);
 
   useFrameLoop(canvasRef, (dt, time) => {
     const canvas = canvasRef.current;
@@ -65,11 +93,18 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
     }
     if (!dirty.current && !resized) return;
     dirty.current = false;
-    draw(canvas, lv.playing ? kAnim.current : lv.k, lv.n, lv.showEnvelope);
+    draw(canvas, lv.playing ? kAnim.current : lv.k, lv.n, lv.showEnvelope, lv.sheet !== null);
   });
 
-  const nearFamous = famous.find((f) => Math.abs(f.k - k) < 0.005)?.k.toString() ?? null;
-  const cusps = useMemo(() => (Number.isInteger(k) && k >= 2 ? k - 1 : null), [k]);
+  const nearFamous = famous.find((f) => Math.abs(f.k - k) < 0.005)?.k ?? null;
+  const cusps = useMemo(() => (Math.abs(k - Math.round(k)) < 1e-3 && Math.round(k) >= 2 ? Math.round(k) - 1 : null), [k]);
+  const fmtK = (v: number) => (Math.abs(v - Math.round(v)) < 1e-3 ? String(Math.round(v)) : formatNumber(v, 2, lang));
+  const parse = (raw: string) => {
+    const v = Number(raw.replace(/[\s\u2009\u00a0]/g, '').replace(',', '.'));
+    return Number.isFinite(v) ? v : undefined;
+  };
+  const envelopeDesc =
+    cusps === null ? t(L.lace) : cusps === 1 ? t(L.cardioid) : t(L.epicycloid).replace('{c}', String(cusps));
 
   return (
     <div className="art">
@@ -78,105 +113,153 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
         className="art-canvas"
         role="img"
         style={{ cursor: 'default' }}
-        aria-label={`Таблица умножения на круге: ${n} точек, множитель ${formatNumber(k, 2)}. Хорды огибают плавную кривую.`}
+        aria-label={t(L.aria).replace('{n}', String(n)).replace('{k}', fmtK(k))}
       />
-      <Panel
-        status={
-          <>
-            <div>
-              Хорд: <strong>{n}</strong>, множитель k = <strong>{formatNumber(k, 2)}</strong>
+
+      <RoomSlot slot="rule">
+        <span>i → </span>
+        <LiveNumber
+          value={k}
+          min={1}
+          max={60}
+          onChange={(v) => {
+            setPlaying(false);
+            setK(v);
+          }}
+          format={fmtK}
+          valueText={fmtK}
+          parse={parse}
+          label={t(L.kLabel)}
+          ticks={famous.map((f) => ({ value: f.k, size: 2 as const }))}
+          step={(v, dir, big) => v + dir * (big ? 1 : 0.1)}
+        />
+        <span>·i (mod </span>
+        <LiveNumber
+          value={n}
+          min={10}
+          max={720}
+          onChange={(v) => setN(Math.round(v))}
+          format={(v) => String(Math.round(v))}
+          valueText={(v) => String(Math.round(v))}
+          label={t(L.nLabel)}
+          step={(v, dir, big) => Math.round(v) + dir * (big ? 20 : 5)}
+        />
+        <span>)</span>
+      </RoomSlot>
+
+      <RoomSlot slot="hint">{envelopeDesc}</RoomSlot>
+
+      <div className="console" role="toolbar" aria-label={t(L.curves)}>
+        <div className="menu">
+          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+            {t(L.curves)}
+          </button>
+          {menu ? (
+            <div className="menu__list" role="menu">
+              {famous.map((f) => (
+                <button
+                  key={f.k}
+                  type="button"
+                  role="menuitem"
+                  aria-current={nearFamous === f.k || undefined}
+                  onClick={() => {
+                    setPlaying(false);
+                    setK(f.k);
+                    setMenu(false);
+                  }}
+                >
+                  k = {f.k} — {t(f.name)}
+                </button>
+              ))}
             </div>
-            <div>
-              {cusps === null
-                ? 'При дробном k огибающая не замыкается за один оборот: хорды складываются в кружево.'
-                : cusps === 1
-                  ? 'Огибающая — кардиоида: одно остриё.'
-                  : `Огибающая — эпициклоида с ${cusps} ${cusps < 5 ? 'остриями' : 'остриями'}.`}
-            </div>
-          </>
-        }
-      >
-        <Group title="Знаменитые кривые">
-          <Choice
-            label="Множитель"
-            value={nearFamous}
+          ) : null}
+        </div>
+        <button type="button" className="hbtn" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
+          {t(playing ? L.stop : L.play)}
+        </button>
+        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
+          {t(L.more)}
+        </button>
+      </div>
+
+      <RoomSlot slot="understand">
+        <Toggle label={t(L.showEnvelope)} checked={showEnvelope} onChange={setShowEnvelope} />
+        <div className="panel__status">
+          <div>{t(L.status).replace('{n}', String(n)).replace('{k}', fmtK(k))}</div>
+          <div>{envelopeDesc}</div>
+        </div>
+      </RoomSlot>
+
+      <RoomSlot slot="explore">
+        <Group title={t(L.rule)}>
+          <Slider
+            label={t(L.kLabel)}
+            value={k}
+            min={1}
+            max={60}
+            step={0.01}
             onChange={(v) => {
               setPlaying(false);
-              setK(Number(v));
+              setK(v);
             }}
-            options={famous.map((f) => ({ value: String(f.k) as string, label: `k = ${f.k}, ${f.name.toLowerCase()}` }))}
-            columns={1}
+            format={(v) => formatNumber(v, 2, lang)}
           />
+          <Slider label={t(L.nLabel)} value={n} min={10} max={720} step={1} onChange={setN} />
         </Group>
-        <Group title="Правило">
-          <Slider label="Множитель k" value={k} min={1} max={60} step={0.01} onChange={(v) => { setPlaying(false); setK(v); }} format={(v) => formatNumber(v, 2)} />
-          <Slider label="Число точек n" value={n} min={10} max={720} step={1} onChange={setN} />
-          <div className="actions">
-            <ActionButton onClick={() => setPlaying((p) => !p)} pressed={playing}>
-              {playing ? 'Остановить' : 'Плавно увеличивать k'}
-            </ActionButton>
-          </div>
-          <Toggle label="Показывать огибающую" checked={showEnvelope} onChange={setShowEnvelope} />
-        </Group>
-      </Panel>
+      </RoomSlot>
     </div>
   );
 }
 
-function draw(canvas: HTMLCanvasElement, k: number, n: number, showEnvelope: boolean) {
+/** Chords in additive milk on deep indigo; envelope highlighted in brass (spec v2 §5.13). */
+function draw(canvas: HTMLCanvasElement, k: number, n: number, showEnvelope: boolean, sideOpen: boolean) {
   const ctx = canvas.getContext('2d')!;
   const dpr = canvas.width / canvas.clientWidth;
   const W = canvas.clientWidth;
   const H = canvas.clientHeight;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#0b1024';
+  ctx.fillStyle = WALL;
   ctx.fillRect(0, 0, W, H);
-  const { S, cx, cy } = layout(W, H);
+  const { S, cx, cy } = layout(W, H, sideOpen);
   const X = (x: number) => cx + x * S;
   const Y = (y: number) => cy - y * S;
 
+  // Outer brass circle.
   ctx.beginPath();
   ctx.arc(cx, cy, S, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(233, 236, 243, 0.22)';
+  ctx.strokeStyle = 'rgba(201, 163, 94, 0.35)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Chords, grouped into colour bands so each band is a single path.
+  // Chords in milk with additive density so the envelope gathers light naturally.
   const all = chords(n, k);
-  const alpha = Math.min(0.62, Math.max(0.1, 52 / n + 0.08));
+  const alpha = Math.min(0.45, Math.max(0.06, 36 / n + 0.04));
   ctx.globalCompositeOperation = 'lighter';
-  ctx.lineWidth = 1;
-  for (let b = 0; b < BANDS; b++) {
-    const from = Math.floor((b * n) / BANDS);
-    const to = Math.floor(((b + 1) * n) / BANDS);
-    if (to <= from) continue;
-    const [r, g, bl] = bandColor((b + 0.5) / BANDS);
-    ctx.beginPath();
-    for (let i = from; i < to; i++) {
-      ctx.moveTo(X(all[i].a[0]), Y(all[i].a[1]));
-      ctx.lineTo(X(all[i].b[0]), Y(all[i].b[1]));
-    }
-    ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${alpha.toFixed(3)})`;
-    ctx.stroke();
+  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = `rgba(240, 236, 227, ${alpha.toFixed(3)})`;
+  ctx.beginPath();
+  for (let i = 0; i < all.length; i++) {
+    ctx.moveTo(X(all[i].a[0]), Y(all[i].a[1]));
+    ctx.lineTo(X(all[i].b[0]), Y(all[i].b[1]));
   }
+  ctx.stroke();
   ctx.globalCompositeOperation = 'source-over';
 
   if (showEnvelope && k > 1.001) {
-    // The envelope closes after one turn only for integer k; otherwise show the first turn.
     const pts = envelopeCurve(k, 900);
     ctx.beginPath();
     pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))));
-    ctx.strokeStyle = 'rgba(255, 244, 214, 0.9)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = BRASS;
+    ctx.lineWidth = 1.8;
     ctx.stroke();
   }
 
   if (n <= 120) {
-    ctx.fillStyle = '#e9ecf3';
+    ctx.fillStyle = MILK;
     for (let i = 0; i < n; i++) {
-      const t = (2 * Math.PI * i) / n;
+      const a = (2 * Math.PI * i) / n;
       ctx.beginPath();
-      ctx.arc(X(Math.cos(t)), Y(Math.sin(t)), 2, 0, Math.PI * 2);
+      ctx.arc(X(Math.cos(a)), Y(Math.sin(a)), 2, 0, Math.PI * 2);
       ctx.fill();
     }
   }

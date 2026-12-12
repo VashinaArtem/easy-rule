@@ -1,24 +1,61 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import type { PlaneView } from '../../gl/view';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { enumCodec, numberCodec, readUrlParam, useUrlState, writeUrlParam } from '../../hooks/useUrlState';
-import { ArtworkError, Choice, Group, Panel, Slider } from '../../ui/controls';
+import { useLang, useT, type Localized } from '../../i18n/lang';
+import { ArtworkError, Choice, Group, Slider } from '../../ui/controls';
+import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
 import { autoIterations } from '../escape-time/math';
 import { formatComplex, formatZoom } from '../escape-time/format';
 import { MiniFractal } from '../escape-time/MiniFractal';
-import { getPalette, paletteIds, palettes } from '../escape-time/palettes';
+import { getPalette, hallPalettes, paletteIds } from '../escape-time/palettes';
 import { EscapeTimeRenderer } from '../escape-time/renderer';
 import { flyTo } from './flight';
 import { HOME, locations } from './locations';
 
-const darkPalettes = palettes.filter((p) => p.id !== 'ink');
 const paletteCodec = enumCodec(paletteIds);
 const detailCodec = numberCodec(0.5, 4, 2);
 const densityCodec = numberCodec(0.3, 3, 2);
+
+const L: Record<string, Localized> = {
+  aria: {
+    ru: 'Множество Мандельброта. Стрелки сдвигают вид, плюс и минус меняют масштаб.',
+    en: 'The Mandelbrot set. Arrow keys pan; plus and minus change zoom.',
+  },
+  hint: {
+    ru: 'Тяните и приближайте. Глубже ×10⁴ ореол золотится.',
+    en: 'Drag and zoom in. Deeper than ×10⁴, the halo turns to gold.',
+  },
+  zoomLabel: { ru: 'Масштаб', en: 'Magnification' },
+  places: { ru: 'Места', en: 'Places' },
+  more: { ru: 'Подробнее', en: 'More' },
+  color: { ru: 'Цвет', en: 'Color' },
+  palette: { ru: 'Палитра', en: 'Palette' },
+  rhythm: { ru: 'Ритм полос', en: 'Band rhythm' },
+  detail: { ru: 'Детализация', en: 'Detail' },
+  detailHint: {
+    ru: 'Больше итераций — резче граница, но медленнее расчёт.',
+    en: 'More iterations sharpen the boundary but run slower.',
+  },
+  juliaTitle: { ru: 'Жюлиа в центре прицела', en: 'Julia at crosshair center' },
+  juliaAria: { ru: 'Множество Жюлиа для точки в центре экрана', en: 'Julia set for the point at screen center' },
+  openJulia: { ru: 'Открыть это множество Жюлиа', en: 'Open this Julia set' },
+  center: { ru: 'Центр', en: 'Center' },
+  zoom: { ru: 'Увеличение', en: 'Zoom' },
+  upToIter: { ru: 'до {n} итераций', en: 'up to {n} iterations' },
+  df64: { ru: 'Двойная точность (df64): глубина до ×10¹⁰', en: 'Double precision (df64): depth up to ×10¹⁰' },
+  f32: { ru: 'Обычная точность (float32)', en: 'Standard precision (float32)' },
+  limit: { ru: 'Дальше не приблизить: предел точности.', en: 'Cannot zoom further: precision limit.' },
+  noDf64: {
+    ru: 'GPU не прошёл проверку df64, поэтому глубина ограничена ×10³.',
+    en: 'GPU failed the df64 check, so depth is limited to ×10³.',
+  },
+};
 
 function viewFromUrl(): PlaneView {
   const x = Number(readUrlParam('x'));
@@ -31,6 +68,9 @@ function viewFromUrl(): PlaneView {
 }
 
 export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
+  const lang = useLang();
+  const t = useT();
+  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<EscapeTimeRenderer | null>(null);
   const view = useRef<PlaneView>(viewFromUrl());
@@ -38,16 +78,17 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   const interacting = useRef(false);
   const flight = useRef<((t: number) => PlaneView | null) | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [paletteId, setPaletteId] = useUrlState('palette', 'cobalt', paletteCodec);
+  const [paletteId, setPaletteId] = useUrlState('palette', 'print', paletteCodec);
   const [detail, setDetail] = useUrlState('detail', 1, detailCodec);
   const [density, setDensity] = useUrlState('rhythm', 1.2, densityCodec);
   const [deepOk, setDeepOk] = useState(true);
-  // Low-frequency snapshot of the view for the panel and the Julia inset.
   const [snapshot, setSnapshot] = useState<PlaneView>(view.current);
   const [location, setLocation] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
 
   const palette = getPalette(paletteId);
   const minScale = rendererRef.current?.minScale ?? 4e-11;
+  const maxZoom = HOME.scale / minScale;
 
   useEffect(() => {
     try {
@@ -68,6 +109,15 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   useEffect(() => {
     dirty.current = true;
   }, [paletteId, detail, density]);
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [menu]);
 
   const publishView = useCallback(() => {
     const v = view.current;
@@ -108,7 +158,9 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
     if (!dirty.current) return;
     dirty.current = false;
     const v = view.current;
-    r.draw({ view: v, maxIter: autoIterations(v.scale, detail), palette, density, interactive: interacting.current });
+    const z = HOME.scale / v.scale;
+    const goldMix = Math.min(1, Math.max(0, (Math.log10(Math.max(1, z)) - 2.8) / 1.4));
+    r.draw({ view: v, maxIter: autoIterations(v.scale, detail), palette, density, goldMix, interactive: interacting.current });
     if (interacting.current && time - throttle.current > 0.25) {
       throttle.current = time;
       setSnapshot({ ...v });
@@ -119,6 +171,7 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
     const loc = locations.find((l) => l.id === id)!;
     const target = { ...loc.view, scale: Math.max(loc.view.scale, rendererRef.current?.minScale ?? 0) };
     setLocation(id);
+    setMenu(false);
     if (reducedMotion) {
       view.current = target;
       dirty.current = true;
@@ -129,7 +182,15 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
     flight.current = flyTo(view.current, target, performance.now() / 1000);
   };
 
-  const zoom = HOME.scale / snapshot.scale;
+  const setZoom = (nextZoom: number) => {
+    flight.current = null;
+    view.current.scale = Math.max(minScale, Math.min(2.5, HOME.scale / nextZoom));
+    setLocation(null);
+    dirty.current = true;
+    publishView();
+  };
+
+  const zoom = Math.max(0.5, HOME.scale / snapshot.scale);
   const deep = rendererRef.current?.usesDf64(snapshot.scale) ?? false;
   const atLimit = snapshot.scale <= minScale * 1.01;
   const juliaC = useMemo<[number, number]>(() => [snapshot.cx, snapshot.cy], [snapshot.cx, snapshot.cy]);
@@ -138,52 +199,83 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
 
   return (
     <div className="art">
-      <canvas
-        ref={canvasRef}
-        className="art-canvas"
-        tabIndex={0}
-        aria-label="Множество Мандельброта. Стрелки двигают изображение, плюс и минус меняют масштаб."
-      />
+      <canvas ref={canvasRef} className="art-canvas" tabIndex={0} aria-label={t(L.aria)} />
       <span className="crosshair" aria-hidden="true" />
-      <Panel
-        status={
-          <>
-            <div>
-              Центр: <strong>{formatComplex(snapshot.cx, snapshot.cy, Math.min(14, Math.max(4, Math.ceil(-Math.log10(snapshot.scale)) + 3)))}</strong>
+
+      <RoomSlot slot="rule">
+        <span>z → z² + c</span>{' '}
+        <LiveNumber
+          value={zoom}
+          min={HOME.scale / 2.5}
+          max={maxZoom}
+          scale="log"
+          onChange={setZoom}
+          format={(v) => formatZoom(v, lang)}
+          valueText={(v) => formatZoom(v, lang)}
+          label={t(L.zoomLabel)}
+          step={(v, dir, big) => v * (big ? 10 : 2) ** dir}
+        />
+      </RoomSlot>
+
+      <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
+
+      <div className="console" role="toolbar" aria-label={t(L.places)}>
+        <div className="menu">
+          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+            {t(L.places)}
+          </button>
+          {menu ? (
+            <div className="menu__list" role="menu">
+              {locations.map((loc) => (
+                <button key={loc.id} type="button" role="menuitem" aria-current={location === loc.id || undefined} onClick={() => goTo(loc.id)}>
+                  {t(loc.name)}
+                </button>
+              ))}
             </div>
-            <div>
-              Увеличение: <strong>{formatZoom(zoom)}</strong>, итераций до {autoIterations(snapshot.scale, detail)}
-            </div>
-            <div>{deep ? 'Двойная точность (df64): глубина до ×10¹⁰' : 'Обычная точность (float32)'}</div>
-            {atLimit ? <div role="status">Дальше не хватает точности вычислений.</div> : null}
-            {!deepOk ? <div>Видеокарта не прошла проверку df64, поэтому глубина ограничена ×10³.</div> : null}
-          </>
-        }
-      >
-        <Group title="Куда смотреть">
-          <Choice label="Места" value={location} onChange={goTo} options={locations.map((l) => ({ value: l.id, label: l.name }))} />
+          ) : null}
+        </div>
+        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
+          {t(L.more)}
+        </button>
+      </div>
+
+      <RoomSlot slot="understand">
+        <Group title={t(L.juliaTitle)}>
+          <MiniFractal kind="julia" view={{ cx: 0, cy: 0, scale: 1.6 }} palette={palette} c={juliaC} maxIter={300} label={t(L.juliaAria)} />
+          <Link className="mini__link" to={`/work/julia?c=${snapshot.cx.toFixed(6)},${snapshot.cy.toFixed(6)}`}>
+            {t(L.openJulia)}
+          </Link>
         </Group>
-        <Group title="Цвет">
-          <Choice label="Палитра" value={paletteId} onChange={setPaletteId} columns={3} options={darkPalettes.map((p) => ({ value: p.id, label: p.name }))} />
-          <Slider label="Ритм полос" value={density} min={0.3} max={3} step={0.05} onChange={setDensity} format={(v) => v.toFixed(2).replace('.', ',')} />
+        <div className="panel__status">
+          <div>
+            {t(L.center)}:{' '}
+            <strong>{formatComplex(snapshot.cx, snapshot.cy, Math.min(14, Math.max(4, Math.ceil(-Math.log10(snapshot.scale)) + 3)), lang)}</strong>
+          </div>
+          <div>
+            {t(L.zoom)}: <strong>{formatZoom(zoom, lang)}</strong>, {t(L.upToIter).replace('{n}', String(autoIterations(snapshot.scale, detail)))}
+          </div>
+          <div>{t(deep ? L.df64 : L.f32)}</div>
+          {atLimit ? <div role="status">{t(L.limit)}</div> : null}
+          {!deepOk ? <div>{t(L.noDf64)}</div> : null}
+        </div>
+      </RoomSlot>
+
+      <RoomSlot slot="explore">
+        <Group title={t(L.color)}>
+          <Choice label={t(L.palette)} value={paletteId} onChange={setPaletteId} columns={2} options={hallPalettes.map((p) => ({ value: p.id, label: t(p.name) }))} />
+          <Slider label={t(L.rhythm)} value={density} min={0.3} max={3} step={0.05} onChange={setDensity} format={(v) => v.toFixed(2)} />
           <Slider
-            label="Детализация"
+            label={t(L.detail)}
             value={detail}
             min={0.5}
             max={4}
             step={0.25}
             onChange={setDetail}
-            format={(v) => `×${v.toString().replace('.', ',')}`}
-            hint="Больше итераций — точнее граница, но медленнее."
+            format={(v) => `×${v}`}
+            hint={t(L.detailHint)}
           />
         </Group>
-        <Group title="Жюлиа для центра прицела">
-          <MiniFractal kind="julia" view={{ cx: 0, cy: 0, scale: 1.6 }} palette={palette} c={juliaC} maxIter={300} label="Множество Жюлиа для точки в центре экрана" />
-          <Link className="mini__link" to={`/work/julia?c=${snapshot.cx.toFixed(6)},${snapshot.cy.toFixed(6)}`}>
-            Открыть это множество Жюлиа
-          </Link>
-        </Group>
-      </Panel>
+      </RoomSlot>
     </div>
   );
 }

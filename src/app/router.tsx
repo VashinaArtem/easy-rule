@@ -3,12 +3,15 @@ import { Lobby } from './Lobby';
 import { HallPage } from './HallPage';
 import { ExhibitPage } from './ExhibitPage';
 import { NotFound } from './NotFound';
+import { useT } from '../i18n/lang';
+import { S } from '../i18n/strings';
 
 function Root() {
+  const t = useT();
   return (
     <>
       <a className="skip-link" href="#content">
-        Перейти к содержанию
+        {t(S.skip)}
       </a>
       <Outlet />
       <ScrollRestoration />

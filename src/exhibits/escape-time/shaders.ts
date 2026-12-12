@@ -28,6 +28,10 @@ uniform float u_phase;
 uniform vec3 u_inside;
 uniform vec3 u_edge;
 uniform float u_edgeAmt;
+uniform int u_print;
+uniform vec3 u_halo;
+uniform vec3 u_gold;
+uniform float u_goldMix;
 out vec4 outColor;
 
 const float ESC = 65536.0;
@@ -51,6 +55,22 @@ vec3 shade(bool escaped, int n, float r2, vec2 dz, float pixel) {
   float dzLen = length(dz);
   // Distance estimate in pixels; overflowing derivatives count as "on the boundary".
   float de = (dzLen > 0.0 && dzLen < 1e30) ? sqrt(r2) * logz / dzLen / pixel : 0.0;
+
+  if (u_print == 1) {
+    vec3 paper = u_stops[0];
+    vec3 accent = mix(u_halo, u_gold, u_goldMix);
+    // Distance-estimated engraving halo: smooth aura around the boundary plus subtle rhythm bands.
+    float aura = exp(-de / 26.0) * 0.42 + exp(-de / 5.5) * 0.58;
+    float bands = 0.5 + 0.5 * cos(log2(nu + 1.0) * u_density * 3.14159265 + u_phase * 6.2831853);
+    float bandStrength = smoothstep(2.0, 14.0, nu) * (0.12 + 0.22 * exp(-de / 80.0));
+    vec3 col = mix(paper, accent, clamp(aura * 0.72 + bands * bandStrength, 0.0, 0.92));
+    // Deep gold warmth near fine filaments when zoomed past 10^4.
+    float fine = exp(-de / 2.6);
+    col = mix(col, mix(u_inside, accent, 0.45), fine * 0.35);
+    float edge = 1.0 - smoothstep(0.0, 1.65, de);
+    return mix(col, u_edge, edge * u_edgeAmt);
+  }
+
   vec3 col = palette(log2(nu + 1.0) * u_density * 0.5 + u_phase);
   // Points that escape almost at once fade into the background tone.
   col = mix(u_stops[0], col, smoothstep(1.5, 9.0, nu));
@@ -111,7 +131,9 @@ void main() {
       acc += sampleAt((gl_FragCoord.xy + jitter - 0.5 * u_res) * pixel, pixel);
     }
   }
-  outColor = vec4(acc / float(u_ss * u_ss), 1.0);
+  vec3 col = acc / float(u_ss * u_ss);
+  float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  outColor = vec4(clamp(col + dither / 255.0, 0.0, 1.0), 1.0);
 }
 `;
 }

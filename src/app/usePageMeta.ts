@@ -1,12 +1,18 @@
 import { useEffect } from 'react';
+import { tr, useLang, type Text } from '../i18n/lang';
+import { applyTheme, type ThemeId } from '../theme/halls';
 
-const SITE = 'Простое правило';
+const SITE = { ru: 'Простое правило', en: 'Easy Rule' };
+const TAGLINE = { ru: 'выставка о красоте математики', en: 'an exhibition on the beauty of mathematics' };
 
-/** Sets the document title and the browser chrome colour for the current page. */
-export function usePageMeta(title: string | null, theme: 'plaster' | 'night') {
+/** Sets the document title, language, and hall theme tokens. */
+export function usePageMeta(title: Text | null, theme: ThemeId) {
+  const lang = useLang();
   useEffect(() => {
-    document.title = title ? `${title} — ${SITE}` : `${SITE} — выставка о красоте математики`;
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'night' ? '#0B1024' : '#E3E6E2');
-  }, [title, theme]);
+    const site = tr(SITE, lang);
+    document.title = title ? `${tr(title, lang)} — ${site}` : `${site} — ${tr(TAGLINE, lang)}`;
+    document.documentElement.lang = lang;
+    applyTheme(theme);
+    document.documentElement.dataset.theme = theme === 'lobby' ? 'plaster' : `hall-${theme}`;
+  }, [title, theme, lang]);
 }

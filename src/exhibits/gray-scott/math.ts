@@ -74,17 +74,19 @@ export function saddleNodeK(F: number): number {
   return Math.sqrt(F) / 2 - F;
 }
 
+import type { Localized } from '../../i18n/lang';
+
 export interface GsPreset {
   id: string;
-  name: string;
+  name: Localized;
   F: number;
   k: number;
 }
 
 export const presets: GsPreset[] = [
-  { id: 'maze', name: 'Лабиринт', F: 0.029, k: 0.057 },
-  { id: 'mitosis', name: 'Деление', F: 0.0367, k: 0.0649 },
-  { id: 'solitons', name: 'Пятна', F: 0.03, k: 0.062 },
-  { id: 'coral', name: 'Коралл', F: 0.0545, k: 0.062 },
-  { id: 'worms', name: 'Червяки', F: 0.078, k: 0.061 },
+  { id: 'maze', name: { ru: 'Лабиринт', en: 'Maze' }, F: 0.029, k: 0.057 },
+  { id: 'mitosis', name: { ru: 'Деление', en: 'Mitosis' }, F: 0.0367, k: 0.0649 },
+  { id: 'solitons', name: { ru: 'Пятна', en: 'Spots' }, F: 0.03, k: 0.062 },
+  { id: 'coral', name: { ru: 'Коралл', en: 'Coral' }, F: 0.0545, k: 0.062 },
+  { id: 'worms', name: { ru: 'Червяки', en: 'Worms' }, F: 0.078, k: 0.061 },
 ];

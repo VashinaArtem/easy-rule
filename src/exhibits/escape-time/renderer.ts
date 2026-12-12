@@ -16,6 +16,8 @@ export interface EscapeFrame {
   palette: EscapePalette;
   density: number;
   phase?: number;
+  /** 0..1 blend from cobalt halo to gold leaf in 'print' mode (Mandebrot deep zoom > 10^4). */
+  goldMix?: number;
   /** Interactive frames render at reduced resolution without supersampling. */
   interactive: boolean;
 }
@@ -88,6 +90,10 @@ export class EscapeTimeRenderer {
     gl.uniform3f(u.u_inside, ...hexToRgb(frame.palette.inside));
     gl.uniform3f(u.u_edge, ...hexToRgb(frame.palette.edge));
     gl.uniform1f(u.u_edgeAmt, frame.palette.edgeAmount);
+    gl.uniform1i(u.u_print, frame.palette.mode === 'print' ? 1 : 0);
+    gl.uniform3f(u.u_halo, ...hexToRgb(frame.palette.halo ?? '#8c9bff'));
+    gl.uniform3f(u.u_gold, ...hexToRgb(frame.palette.gold ?? '#b8913a'));
+    gl.uniform1f(u.u_goldMix, frame.goldMix ?? 0);
 
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

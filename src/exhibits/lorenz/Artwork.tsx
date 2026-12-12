@@ -1,25 +1,64 @@
 import { useEffect, useRef, useState } from 'react';
+import { compositionZone } from '../../app/composition';
+import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
-import { lookAt, multiply, orbitEye, perspective } from '../../gl/mat4';
+import { lookAt, multiply, orbitEye, perspective, type Mat4 } from '../../gl/mat4';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
-import { ActionButton, ArtworkError, Choice, Group, Panel, Slider, Toggle } from '../../ui/controls';
-import { formatNumber } from '../escape-time/format';
+import { formatNumber, useLang, useT, type Lang, type Localized } from '../../i18n/lang';
+import { themes } from '../../theme/halls';
+import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
+import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
 import { CLASSIC, fixedPoints, hopfRho, rk4, type LorenzParams } from './math';
 import { LorenzRenderer } from './renderer';
 
-const N = 700; // particles
-const T = 220; // trail slots
+const N = 700;
+const T = 220;
 const DT = 0.005;
-const CENTER = [0, 0, 24];
-const COLORS = ['#3d5afe', '#8c9bff', '#f4e6bd', '#f08a24'];
-const BACKGROUND = '#0b1024';
+const CENTER = [0, 0, 26.5];
+
+const PALETTE = {
+  wall: themes.chaos.wall,
+  bone: themes.chaos.materials.bone,
+  ember: themes.chaos.materials.ember,
+};
 
 const modeCodec = enumCodec(['cloud', 'butterfly'] as const);
 const sigmaCodec = numberCodec(1, 30, 2);
 const rhoCodec = numberCodec(0.5, 60, 2);
 const betaCodec = numberCodec(0.5, 6, 3);
+
+const L: Record<string, Localized> = {
+  aria: {
+    ru: 'Аттрактор Лоренца. Стрелки вращают, плюс и минус меняют расстояние.',
+    en: 'The Lorenz attractor. Arrow keys rotate; plus and minus change distance.',
+  },
+  chaoticHint: {
+    ru: 'Хаос: траектории чувствительны к малейшему сдвигу. Тяните ρ к 24,74.',
+    en: 'Chaotic regime: trajectories diverge from the tiniest shift. Drag ρ toward 24.74.',
+  },
+  calmHint: {
+    ru: 'Ниже ρ ≈ 24,74 появляются устойчивые точки покоя — облако оседает.',
+    en: 'Below ρ ≈ 24.74 stable fixed points appear and trajectories settle.',
+  },
+  gapLabel: { ru: 'Расстояние между бабочками', en: 'Distance between butterflies' },
+  butterflies: { ru: 'Две бабочки', en: 'Two butterflies' },
+  pause: { ru: 'Пауза', en: 'Pause' },
+  resume: { ru: 'Продолжить', en: 'Resume' },
+  restart: { ru: 'Сначала', en: 'Start over' },
+  more: { ru: 'Подробнее', en: 'More' },
+  rule: { ru: 'Правило', en: 'Rule' },
+  motion: { ru: 'Движение', en: 'Motion' },
+  speed: { ru: 'Скорость', en: 'Speed' },
+  spin: { ru: 'Медленное вращение', en: 'Slow spin' },
+  fixed: { ru: 'Показать точки покоя', en: 'Show fixed points' },
+  classic: { ru: 'Классические значения', en: 'Restore classic values' },
+  rhoHint: { ru: 'Классическое значение — 28. Засечка — бифуркация 24,74.', en: 'Classic value is 28. Tick marks bifurcation at 24.74.' },
+  sigmaLabel: { ru: 'Параметр σ', en: 'Parameter σ' },
+  rhoLabel: { ru: 'Параметр ρ', en: 'Parameter ρ' },
+  betaLabel: { ru: 'Параметр β', en: 'Parameter β' },
+};
 
 function seed(mode: 'cloud' | 'butterfly'): Float64Array {
   const s = new Float64Array(N * 3);
@@ -39,7 +78,6 @@ function seed(mode: 'cloud' | 'butterfly'): Float64Array {
   };
   if (mode === 'cloud') ball(1, 1, 22, 2.5, 0, N);
   else {
-    // Two tiny clouds whose centres differ by 1e-5 in x.
     ball(1, 1, 22, 2e-6, 0, N / 2);
     ball(1 + 1e-5, 1, 22, 2e-6, N / 2, N);
   }
@@ -56,11 +94,10 @@ function mulberry32(a: number) {
 }
 
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-/** 0.00001 → "1,0·10⁻⁵"; larger gaps in plain decimals. */
-function formatGap(g: number): string {
-  if (g >= 0.01) return formatNumber(g, 2);
-  const e = Math.floor(Math.log10(g));
-  const m = (g / 10 ** e).toFixed(1).replace('.', ',');
+function formatGap(g: number, lang: Lang): string {
+  if (g >= 0.01) return formatNumber(g, 2, lang);
+  const e = Math.floor(Math.log10(Math.max(1e-12, g)));
+  const m = formatNumber(g / 10 ** e, 1, lang);
   return `${m}·10⁻${String(-e).split('').map((d) => SUP[Number(d)]).join('')}`;
 }
 
@@ -78,7 +115,19 @@ function centroidGap(state: Float64Array): number {
   return Math.hypot(ax - bx, ay - by, az - bz) / h;
 }
 
+/** Shifts NDC center into the composition zone so the attractor never sits under the UI. */
+function zoneShift(w: number, h: number, sideOpen: boolean): Mat4 {
+  const z = compositionZone(w, h, sideOpen);
+  const tx = ((z.x + z.w * 0.5) / w) * 2 - 1;
+  const ty = 1 - ((z.y + z.h * 0.5) / h) * 2;
+  const s = Math.min(z.w / w, z.h / h) * 0.94;
+  return new Float32Array([s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1, 0, tx, ty, 0, 1]);
+}
+
 export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
+  const lang = useLang();
+  const t = useT();
+  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderer = useRef<LorenzRenderer | null>(null);
   const state = useRef<Float64Array>(new Float64Array(N * 3));
@@ -93,17 +142,17 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
   const [showFixed, setShowFixed] = useState(false);
   const [gap, setGap] = useState(0);
   const params = useRef<LorenzParams>({ sigma, rho, beta });
-  const cam = useRef({ yaw: 0.9, pitch: 0.28, dist: 78 });
+  const cam = useRef({ yaw: 0.45, pitch: 0.22, dist: 84 });
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const frames = useRef(0);
-  const live = useRef({ paused, spin, speed, showFixed, mode });
+  const live = useRef({ paused, spin, speed, showFixed, mode, sheet: room.sheet });
 
   useEffect(() => {
     params.current = { sigma, rho, beta };
   }, [sigma, rho, beta]);
   useEffect(() => {
-    live.current = { paused, spin, speed, showFixed, mode };
-  }, [paused, spin, speed, showFixed, mode]);
+    live.current = { paused, spin, speed, showFixed, mode, sheet: room.sheet };
+  }, [paused, spin, speed, showFixed, mode, room.sheet]);
 
   useEffect(() => {
     try {
@@ -117,16 +166,16 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
     };
   }, []);
 
-  // (Re)start: seed the particles and pre-run so the trails are already drawn.
   useEffect(() => {
     const r = renderer.current;
     if (!r) return;
     const s = seed(mode);
     state.current = s;
     r.reset(s, N, T);
-    const warm = reducedMotion ? T * 3 : 0;
+    // Warm up the cloud so the butterfly shape is visible immediately.
+    const warm = mode === 'butterfly' ? (reducedMotion ? T * 3 : 20) : T * 2;
     for (let i = 0; i < warm; i++) {
-      rk4(s, N, DT, 3, params.current);
+      rk4(s, N, DT, 2, params.current);
       r.push(s);
     }
     setGap(mode === 'butterfly' ? centroidGap(s) : 0);
@@ -158,12 +207,12 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
     const c = cam.current;
     const eye = orbitEye(CENTER, c.dist, c.yaw, c.pitch, 'z');
     const aspect = canvas.width / canvas.height;
-    const mvp = multiply(perspective(0.7, aspect, 1, 500), lookAt(eye, CENTER, [0, 0, 1]));
+    const vp = multiply(perspective(0.7, aspect, 1, 500), lookAt(eye, CENTER, [0, 0, 1]));
+    const mvp = multiply(zoneShift(canvas.clientWidth, canvas.clientHeight, lv.sheet !== null), vp);
     const eq = lv.showFixed ? fixedPoints(params.current).slice(1) : [];
-    r.draw(mvp, COLORS, lv.mode === 'butterfly', lv.mode === 'butterfly' ? 0.5 : 0.17, eq, BACKGROUND);
+    r.draw(mvp, PALETTE, lv.mode === 'butterfly', lv.mode === 'butterfly' ? 0.36 : 0.14, eq);
   });
 
-  // Orbit camera: drag to rotate, wheel to zoom, arrows and +/− on the focused canvas.
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
@@ -222,44 +271,73 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
   if (error) return <ArtworkError message={error} />;
 
   const chaotic = rho > hopfRho({ sigma, rho, beta });
-  const fmt = (v: number) => formatNumber(v, 2);
+  const fmt = (v: number) => formatNumber(v, 1, lang);
+  const fmt2 = (v: number) => formatNumber(v, 2, lang);
+  const parse = (raw: string) => {
+    const v = Number(raw.replace(/[\s\u2009\u00a0]/g, '').replace(',', '.'));
+    return Number.isFinite(v) ? v : undefined;
+  };
 
   return (
     <div className="art">
-      <canvas
-        ref={canvasRef}
-        className="art-canvas"
-        tabIndex={0}
-        aria-label="Аттрактор Лоренца. Стрелки поворачивают фигуру, плюс и минус меняют расстояние."
-      />
-      <Panel
-        status={
-          <>
-            {mode === 'butterfly' ? (
-              <div>
-                Расстояние между облаками: <strong>{formatGap(gap)}</strong>
-              </div>
-            ) : null}
-            <div>{chaotic ? 'Режим хаоса: траектории чувствительны к начальным данным.' : 'Ниже ρ ≈ 24,74 появляются устойчивые точки покоя, и точки могут осесть в них.'}</div>
-          </>
-        }
-      >
-        <Group title="Что показывать">
-          <Choice
-            label="Режим"
-            value={mode}
-            onChange={setMode}
-            columns={1}
-            options={[
-              { value: 'cloud', label: 'Облако точек' },
-              { value: 'butterfly', label: 'Две бабочки: старты различаются на 0,00001' },
-            ]}
-          />
-        </Group>
-        <Group title="Правило">
-          <Slider label="σ (сигма)" value={sigma} min={1} max={30} step={0.1} onChange={setSigma} format={fmt} />
-          <Slider label="ρ (ро)" value={rho} min={0.5} max={60} step={0.1} onChange={setRho} format={fmt} hint="Классическое значение — 28." />
-          <Slider label="β (бета)" value={beta} min={0.5} max={6} step={0.05} onChange={setBeta} format={fmt} />
+      <canvas ref={canvasRef} className="art-canvas" tabIndex={0} aria-label={t(L.aria)} />
+
+      <RoomSlot slot="rule">
+        <span>σ = </span>
+        <LiveNumber value={sigma} min={1} max={30} onChange={setSigma} format={fmt} valueText={fmt} parse={parse} label={t(L.sigmaLabel)} step={(v, dir, big) => v + dir * (big ? 2 : 0.2)} />
+        <span>, ρ = </span>
+        <LiveNumber
+          value={rho}
+          min={0.5}
+          max={60}
+          onChange={setRho}
+          format={fmt}
+          valueText={fmt}
+          parse={parse}
+          label={t(L.rhoLabel)}
+          ticks={[{ value: 24.74, size: 3 }]}
+          step={(v, dir, big) => v + dir * (big ? 2 : 0.2)}
+        />
+        <span>, β = </span>
+        <LiveNumber value={beta} min={0.5} max={6} onChange={setBeta} format={fmt2} valueText={fmt2} parse={parse} label={t(L.betaLabel)} step={(v, dir, big) => v + dir * (big ? 0.5 : 0.05)} />
+      </RoomSlot>
+
+      <RoomSlot slot="hint">
+        {mode === 'butterfly' ? `${t(L.gapLabel)}: ${formatGap(gap, lang)}` : t(chaotic ? L.chaoticHint : L.calmHint)}
+      </RoomSlot>
+
+      <div className="console" role="toolbar" aria-label={t(L.motion)}>
+        <button type="button" className="hbtn" aria-pressed={mode === 'butterfly'} onClick={() => setMode(mode === 'butterfly' ? 'cloud' : 'butterfly')}>
+          {t(L.butterflies)}
+        </button>
+        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+          {t(paused ? L.resume : L.pause)}
+        </button>
+        <button type="button" className="hbtn" onClick={restart}>
+          {t(L.restart)}
+        </button>
+        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
+          {t(L.more)}
+        </button>
+      </div>
+
+      <RoomSlot slot="understand">
+        <Toggle label={t(L.fixed)} checked={showFixed} onChange={setShowFixed} />
+        <div className="panel__status">
+          {mode === 'butterfly' ? (
+            <div>
+              {t(L.gapLabel)}: <strong>{formatGap(gap, lang)}</strong>
+            </div>
+          ) : null}
+          <div>{t(chaotic ? L.chaoticHint : L.calmHint)}</div>
+        </div>
+      </RoomSlot>
+
+      <RoomSlot slot="explore">
+        <Group title={t(L.rule)}>
+          <Slider label="σ (sigma)" value={sigma} min={1} max={30} step={0.1} onChange={setSigma} format={fmt2} />
+          <Slider label="ρ (rho)" value={rho} min={0.5} max={60} step={0.1} onChange={setRho} format={fmt2} hint={t(L.rhoHint)} />
+          <Slider label="β (beta)" value={beta} min={0.5} max={6} step={0.05} onChange={setBeta} format={fmt2} />
           <div className="actions">
             <ActionButton
               onClick={() => {
@@ -268,22 +346,15 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
                 setBeta(CLASSIC.beta);
               }}
             >
-              Вернуть классические
+              {t(L.classic)}
             </ActionButton>
           </div>
         </Group>
-        <Group title="Движение">
-          <Slider label="Скорость" value={speed} min={1} max={8} step={1} onChange={setSpeed} />
-          <div className="actions">
-            <ActionButton onClick={() => setPaused((p) => !p)} pressed={paused}>
-              {paused ? 'Продолжить' : 'Пауза'}
-            </ActionButton>
-            <ActionButton onClick={restart}>Начать заново</ActionButton>
-          </div>
-          <Toggle label="Медленно вращать" checked={spin} onChange={setSpin} />
-          <Toggle label="Показать точки покоя" checked={showFixed} onChange={setShowFixed} />
+        <Group title={t(L.motion)}>
+          <Slider label={t(L.speed)} value={speed} min={1} max={8} step={1} onChange={setSpeed} />
+          <Toggle label={t(L.spin)} checked={spin} onChange={setSpin} />
         </Group>
-      </Panel>
+      </RoomSlot>
     </div>
   );
 }

@@ -235,36 +235,36 @@ export default function HopfArtwork({ reducedMotion }: ArtworkProps) {
         ref={canvasRef}
         className="art-canvas"
         tabIndex={0}
-        aria-label="Расслоение Хопфа: окружности в трёхмерном пространстве, каждая из которых сцеплена с остальными. Стрелки поворачивают вид, плюс и минус приближают."
+        aria-label="Hopf fibration: circles in three-dimensional space, each linked with the rest. Arrow keys rotate the view; plus and minus zoom."
       />
       <Panel
         status={
           <>
             <div>
-              Окружностей: <strong>{fibres.length}</strong>
+              Circles: <strong>{fibres.length}</strong>
             </div>
             {linking !== null ? (
               <div>
-                Число зацепления первых двух, посчитанное по интегралу Гаусса: <strong>{formatNumber(linking, 2)}</strong>
+                Linking number of the first two, from the Gauss integral: <strong>{formatNumber(linking, 2)}</strong>
               </div>
             ) : null}
           </>
         }
       >
-        <Group title="Что показывать">
+        <Group title="What to show">
           <Choice
-            label="Набор окружностей"
+            label="Circle set"
             value={scene}
             onChange={setScene}
             columns={1}
             options={[
-              { value: 'ring', label: 'Параллель: получается тор' },
-              { value: 'sphere', label: 'Вся сфера' },
-              { value: 'own', label: 'Мои точки' },
+              { value: 'ring', label: 'Parallel: forms a torus' },
+              { value: 'sphere', label: 'Whole sphere' },
+              { value: 'own', label: 'My points' },
             ]}
           />
         </Group>
-        <Group title="Точки на сфере">
+        <Group title="Points on the sphere">
           <BaseSphere
             points={shownPoints}
             ring={scene === 'ring' ? rad(ringDeg) : null}
@@ -274,31 +274,31 @@ export default function HopfArtwork({ reducedMotion }: ArtworkProps) {
             onPick={pick}
           />
           <div className="actions">
-            <ActionButton onClick={() => setNorth((n) => !n)}>{north ? 'Показать южное полушарие' : 'Показать северное полушарие'}</ActionButton>
+            <ActionButton onClick={() => setNorth((n) => !n)}>{north ? 'Show southern hemisphere' : 'Show northern hemisphere'}</ActionButton>
           </div>
           {scene === 'ring' ? (
             <>
-              <Slider label="Угол от северного полюса" value={ringDeg} min={5} max={175} step={1} onChange={setRingDeg} format={(v) => `${v}°`} />
-              <Slider label="Окружностей на параллели" value={ringCount} min={3} max={60} step={1} onChange={setRingCount} />
+              <Slider label="Angle from north pole" value={ringDeg} min={5} max={175} step={1} onChange={setRingDeg} format={(v) => `${v}°`} />
+              <Slider label="Circles on parallel" value={ringCount} min={3} max={60} step={1} onChange={setRingCount} />
             </>
           ) : null}
-          {scene === 'sphere' ? <Slider label="Точек на сфере" value={sphereCount} min={8} max={90} step={1} onChange={setSphereCount} /> : null}
+          {scene === 'sphere' ? <Slider label="Points on sphere" value={sphereCount} min={8} max={90} step={1} onChange={setSphereCount} /> : null}
           {scene === 'own' ? (
             <>
-              <Slider label="Угол от северного полюса" value={deg(pending[0])} min={5} max={175} step={1} onChange={(v) => setPending([rad(v), pending[1]])} format={(v) => `${Math.round(v)}°`} />
-              <Slider label="Долгота" value={((deg(pending[1]) + 540) % 360) - 180} min={-180} max={180} step={1} onChange={(v) => setPending([pending[0], rad(v)])} format={(v) => `${Math.round(v)}°`} />
+              <Slider label="Angle from north pole" value={deg(pending[0])} min={5} max={175} step={1} onChange={(v) => setPending([rad(v), pending[1]])} format={(v) => `${Math.round(v)}°`} />
+              <Slider label="Longitude" value={((deg(pending[1]) + 540) % 360) - 180} min={-180} max={180} step={1} onChange={(v) => setPending([pending[0], rad(v)])} format={(v) => `${Math.round(v)}°`} />
               <div className="actions">
-                <ActionButton onClick={() => setOwn((l) => (l.length >= 40 ? l : [...l, pending]))}>Добавить окружность</ActionButton>
-                <ActionButton onClick={() => setOwn([])}>Убрать все</ActionButton>
+                <ActionButton onClick={() => setOwn((l) => (l.length >= 40 ? l : [...l, pending]))}>Add circle</ActionButton>
+                <ActionButton onClick={() => setOwn([])}>Remove all</ActionButton>
               </div>
-              {own.length === 0 ? <p className="slider__hint">Нажмите на сферу или кнопку «Добавить окружность».</p> : null}
+              {own.length === 0 ? <p className="slider__hint">Click the sphere or the Add circle button.</p> : null}
             </>
           ) : null}
         </Group>
-        <Group title="Вид">
-          <Slider label="Поворот в четвёртом измерении" value={omegaDeg} min={0} max={360} step={1} onChange={(v) => { setAnimate4d(false); setOmegaDeg(v); }} format={(v) => `${v}°`} hint="Вращает 3-сферу в плоскости x₁x₄. Окружности меняют форму, но остаются сцепленными." />
-          <Toggle label="Анимировать поворот" checked={animate4d} onChange={setAnimate4d} />
-          <Toggle label="Вращать камеру" checked={turn} onChange={setTurn} />
+        <Group title="View">
+          <Slider label="Rotation in the fourth dimension" value={omegaDeg} min={0} max={360} step={1} onChange={(v) => { setAnimate4d(false); setOmegaDeg(v); }} format={(v) => `${v}°`} hint="Rotates the 3-sphere in the x₁x₄ plane. Circles change shape but stay linked." />
+          <Toggle label="Animate rotation" checked={animate4d} onChange={setAnimate4d} />
+          <Toggle label="Spin camera" checked={turn} onChange={setTurn} />
         </Group>
       </Panel>
     </div>

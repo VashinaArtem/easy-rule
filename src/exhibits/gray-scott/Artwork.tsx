@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { boolCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
-import { ActionButton, ArtworkError, Choice, Group, Panel, Slider, Toggle } from '../../ui/controls';
+import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { ActionButton, ArtworkError, Group, Slider } from '../../ui/controls';
+import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
 import { FKMap } from './FKMap';
 import { F_RANGE, K_RANGE, presets } from './math';
@@ -12,9 +15,48 @@ const LONG_SIDE = 960;
 const fCodec = numberCodec(F_RANGE[0], F_RANGE[1], 4);
 const kCodec = numberCodec(K_RANGE[0], K_RANGE[1], 4);
 
-const fmt4 = (v: number) => v.toFixed(4).replace('.', ',');
+const L: Record<string, Localized> = {
+  aria: {
+    ru: 'Реакция и диффузия: узоры по правилу Грея — Скотта. Рисуйте мышью или пальцем, чтобы добавить вещество.',
+    en: 'Reaction and diffusion: patterns from the Gray–Scott rule. Draw with mouse or finger to add substance.',
+  },
+  hint: {
+    ru: 'Рисуйте по полю, чтобы добавить вещество. Тяните F и k в формуле.',
+    en: 'Draw on the field to add substance. Drag F and k in the formula.',
+  },
+  atlasHint: {
+    ru: 'Ведите по картине, чтобы увидеть F и k в точке.',
+    en: 'Move over the picture to see F and k at that point.',
+  },
+  underCursor: { ru: 'Под курсором', en: 'Under cursor' },
+  fLabel: { ru: 'Подпитка F', en: 'Feed rate F' },
+  kLabel: { ru: 'Распад k', en: 'Kill rate k' },
+  patterns: { ru: 'Узоры', en: 'Patterns' },
+  atlas: { ru: 'Атлас', en: 'Atlas' },
+  pause: { ru: 'Пауза', en: 'Pause' },
+  resume: { ru: 'Продолжить', en: 'Resume' },
+  reseed: { ru: 'Заново', en: 'Reseed' },
+  clear: { ru: 'Очистить', en: 'Clear' },
+  more: { ru: 'Подробнее', en: 'More' },
+  mapTitle: { ru: 'Карта параметров F и k', en: 'F and k parameter map' },
+  mapHint: {
+    ru: 'Пунктир: выше него вещество v исчезает в смеси без диффузии.',
+    en: 'Dashed curve: above it, substance v vanishes without diffusion.',
+  },
+  brushTime: { ru: 'Кисть и время', en: 'Brush and time' },
+  brushSize: { ru: 'Размер кисти', en: 'Brush size' },
+  speed: { ru: 'Скорость', en: 'Speed' },
+  stepsPerFrame: { ru: '{n} шагов за кадр', en: '{n} steps per frame' },
+  reliefNote: {
+    ru: 'Высота рельефа показывает концентрацию v только для наглядности; сама реакция идёт на плоскости.',
+    en: 'Relief height shows concentration v for display only; the reaction itself runs on a flat plane.',
+  },
+};
 
 export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
+  const lang = useLang();
+  const t = useT();
+  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sim = useRef<GrayScottSim | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +67,7 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
   const [radius, setRadius] = useState(9);
   const [paused, setPaused] = useState(reducedMotion);
   const [probe, setProbe] = useState<{ F: number; k: number } | null>(null);
+  const [menu, setMenu] = useState(false);
   const live = useRef({ F, k, atlas, speed, radius, paused });
   const pointer = useRef<{ x: number; y: number; px: number; py: number; down: boolean } | null>(null);
   const lastProbe = useRef(0);
@@ -34,6 +77,15 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
   }, [F, k, atlas, speed, radius, paused]);
 
   useEffect(() => {
+    if (!menu) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [menu]);
+
+  useEffect(() => {
     const canvas = canvasRef.current!;
     const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     const w = aspect >= 1 ? LONG_SIDE : Math.round(LONG_SIDE * aspect);
@@ -41,10 +93,9 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
     try {
       const s = new GrayScottSim(canvas, w, h);
       sim.current = s;
-      if (reducedMotion) {
-        // Show a developed pattern straight away instead of an animated growth.
-        for (let i = 0; i < 2400; i++) s.step({ F: live.current.F, k: live.current.k, atlas: live.current.atlas, dt: 1 });
-      }
+      // Warm up so an organic coral relief is already growing on first paint.
+      const warm = reducedMotion ? 2400 : 500;
+      for (let i = 0; i < warm; i++) s.step({ F: live.current.F, k: live.current.k, atlas: live.current.atlas, dt: 1 });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -54,7 +105,6 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
     };
   }, [reducedMotion]);
 
-  /** Canvas pixel → field cell, using the same "cover" mapping as the shader. */
   const toCell = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current!;
     const s = sim.current!;
@@ -108,7 +158,6 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
     };
-    // toCell only reads refs.
   }, [error]);
 
   useFrameLoop(canvasRef, () => {
@@ -125,56 +174,103 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
     }
     const n = lv.paused ? 0 : Math.round(lv.speed);
     for (let i = 0; i < Math.max(n, stroke ? 1 : 0); i++) {
-      // While paused a stroke is applied with dt = 0, so only the brush changes the field.
       s.step({ F: lv.F, k: lv.k, atlas: lv.atlas, dt: lv.paused ? 0 : 1, stroke: i === 0 ? stroke : undefined });
     }
     s.show();
   });
 
   const preset = presets.find((p) => Math.abs(p.F - F) < 1e-4 && Math.abs(p.k - k) < 1e-4)?.id ?? null;
+  const fmt4 = (v: number) => formatNumber(v, 4, lang);
+  const parse = (raw: string) => {
+    const v = Number(raw.replace(/[\s\u2009\u00a0]/g, '').replace(',', '.'));
+    return Number.isFinite(v) ? v : undefined;
+  };
 
   if (error) return <ArtworkError message={error} />;
 
   return (
     <div className="art">
-      <canvas
-        ref={canvasRef}
-        className="art-canvas art-canvas--paint"
-        role="img"
-        aria-label="Реакция и диффузия: узоры, растущие по правилу Грея и Скотта. Рисуйте мышью или пальцем, чтобы добавить вещество."
-      />
-      <Panel
-        status={
-          atlas ? (
-            probe ? (
-              <div>
-                Под курсором: F = <strong>{fmt4(probe.F)}</strong>, k = <strong>{fmt4(probe.k)}</strong>
-              </div>
-            ) : (
-              <div>Проведите по картине, чтобы увидеть F и k в этой точке.</div>
-            )
-          ) : (
-            <div>
-              F = <strong>{fmt4(F)}</strong>, k = <strong>{fmt4(k)}</strong>
+      <canvas ref={canvasRef} className="art-canvas art-canvas--paint" role="img" aria-label={t(L.aria)} />
+
+      <RoomSlot slot="rule">
+        <span>F = </span>
+        <LiveNumber
+          value={F}
+          min={F_RANGE[0]}
+          max={F_RANGE[1]}
+          onChange={(nf) => {
+            setAtlas(false);
+            setF(nf);
+          }}
+          format={fmt4}
+          valueText={fmt4}
+          parse={parse}
+          label={t(L.fLabel)}
+          step={(v, dir, big) => v + dir * (big ? 0.005 : 0.0005)}
+        />
+        <span>, k = </span>
+        <LiveNumber
+          value={k}
+          min={K_RANGE[0]}
+          max={K_RANGE[1]}
+          onChange={(nk) => {
+            setAtlas(false);
+            setK(nk);
+          }}
+          format={fmt4}
+          valueText={fmt4}
+          parse={parse}
+          label={t(L.kLabel)}
+          step={(v, dir, big) => v + dir * (big ? 0.002 : 0.0002)}
+        />
+      </RoomSlot>
+
+      <RoomSlot slot="hint">
+        {atlas ? (probe ? `${t(L.underCursor)}: F = ${fmt4(probe.F)}, k = ${fmt4(probe.k)}` : t(L.atlasHint)) : t(L.hint)}
+      </RoomSlot>
+
+      <div className="console" role="toolbar" aria-label={t(L.patterns)}>
+        <div className="menu">
+          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+            {t(L.patterns)}
+          </button>
+          {menu ? (
+            <div className="menu__list" role="menu">
+              {presets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="menuitem"
+                  aria-current={!atlas && preset === p.id ? true : undefined}
+                  onClick={() => {
+                    setAtlas(false);
+                    setF(p.F);
+                    setK(p.k);
+                    setMenu(false);
+                  }}
+                >
+                  {t(p.name)}
+                </button>
+              ))}
             </div>
-          )
-        }
-      >
-        <Group title="Узор">
-          <Choice
-            label="Известные узоры"
-            value={atlas ? null : preset}
-            onChange={(id) => {
-              const p = presets.find((x) => x.id === id)!;
-              setAtlas(false);
-              setF(p.F);
-              setK(p.k);
-            }}
-            options={presets.map((p) => ({ value: p.id, label: p.name }))}
-          />
-          <Toggle label="Атлас: F слева направо, k снизу вверх" checked={atlas} onChange={setAtlas} />
-        </Group>
-        <Group title="Два числа правила">
+          ) : null}
+        </div>
+        <button type="button" className="hbtn" aria-pressed={atlas} onClick={() => setAtlas(!atlas)}>
+          {t(L.atlas)}
+        </button>
+        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+          {t(paused ? L.resume : L.pause)}
+        </button>
+        <button type="button" className="hbtn" onClick={() => sim.current?.reset()}>
+          {t(L.reseed)}
+        </button>
+        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
+          {t(L.more)}
+        </button>
+      </div>
+
+      <RoomSlot slot="understand">
+        <Group title={t(L.mapTitle)}>
           <FKMap
             F={F}
             k={k}
@@ -184,20 +280,20 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
               setK(nk);
             }}
           />
-          <p className="slider__hint">Линия: выше неё вещество v в смеси без диффузии всегда исчезает.</p>
+          <p className="slider__hint">{t(L.mapHint)}</p>
         </Group>
-        <Group title="Кисть и время">
-          <Slider label="Размер кисти" value={radius} min={3} max={40} step={1} onChange={setRadius} />
-          <Slider label="Скорость" value={speed} min={1} max={30} step={1} onChange={setSpeed} format={(v) => `${v} шагов за кадр`} />
+        <p className="panel__status">{t(L.reliefNote)}</p>
+      </RoomSlot>
+
+      <RoomSlot slot="explore">
+        <Group title={t(L.brushTime)}>
+          <Slider label={t(L.brushSize)} value={radius} min={3} max={40} step={1} onChange={setRadius} />
+          <Slider label={t(L.speed)} value={speed} min={1} max={30} step={1} onChange={setSpeed} format={(v) => t(L.stepsPerFrame).replace('{n}', String(v))} />
           <div className="actions">
-            <ActionButton onClick={() => setPaused((p) => !p)} pressed={paused}>
-              {paused ? 'Продолжить' : 'Пауза'}
-            </ActionButton>
-            <ActionButton onClick={() => sim.current?.reset()}>Засеять заново</ActionButton>
-            <ActionButton onClick={() => sim.current?.clear()}>Очистить</ActionButton>
+            <ActionButton onClick={() => sim.current?.clear()}>{t(L.clear)}</ActionButton>
           </div>
         </Group>
-      </Panel>
+      </RoomSlot>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { cardioid, juliaPresets } from './presets';
 describe('Julia presets', () => {
   it('are labelled connected exactly when c lies in the Mandelbrot set', () => {
     for (const p of juliaPresets) {
-      expect(!mandelbrot(p.c[0], p.c[1], 5000).escaped, p.name).toBe(p.connected);
+      expect(!mandelbrot(p.c[0], p.c[1], 5000).escaped, p.name.en).toBe(p.connected);
     }
   });
 

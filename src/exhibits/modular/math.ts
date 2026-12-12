@@ -42,10 +42,12 @@ export function envelopeCurve(k: number, samples = 720): Pt[] {
   return Array.from({ length: samples + 1 }, (_, i) => envelope(k, (2 * Math.PI * i) / samples));
 }
 
-export const famous: { k: number; name: string }[] = [
-  { k: 2, name: 'Кардиоида' },
-  { k: 3, name: 'Нефроида' },
-  { k: 4, name: 'Три острия' },
-  { k: 5, name: 'Четыре острия' },
-  { k: 7, name: 'Шесть остриев' },
+import type { Localized } from '../../i18n/lang';
+
+export const famous: { k: number; name: Localized }[] = [
+  { k: 2, name: { ru: 'Кардиоида', en: 'Cardioid' } },
+  { k: 3, name: { ru: 'Нефроида', en: 'Nephroid' } },
+  { k: 4, name: { ru: 'Три острия', en: 'Three cusps' } },
+  { k: 5, name: { ru: 'Четыре острия', en: 'Four cusps' } },
+  { k: 7, name: { ru: 'Шесть остриев', en: 'Six cusps' } },
 ];

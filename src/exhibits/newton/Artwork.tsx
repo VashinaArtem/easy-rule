@@ -1,18 +1,62 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { createFullscreenTriangle, createProgram, FULLSCREEN_VS, fitCanvas, flattenColors, getGL2, ScaledTarget, type Program } from '../../gl/gl';
+import { RoomSlot, useRoom } from '../../app/room';
+import { createFullscreenTriangle, createProgram, FULLSCREEN_VS, fitCanvas, flattenColors, getGL2, hexToRgb, ScaledTarget, type Program } from '../../gl/gl';
 import { planeToScreen, screenToPlane, type PlaneView } from '../../gl/view';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { numberCodec, useUrlState, type Codec } from '../../hooks/useUrlState';
-import { ActionButton, ArtworkError, Group, Panel, Slider } from '../../ui/controls';
+import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { themes } from '../../theme/halls';
+import { ActionButton, ArtworkError, Group, Slider } from '../../ui/controls';
+import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
-import { formatComplex, formatNumber } from '../escape-time/format';
+import { formatComplex } from '../escape-time/format';
 import { MAX_ROOTS, rootsOfUnity, type C } from './math';
 import { NEWTON_FS } from './shader';
 
-const HOME: PlaneView = { cx: 0, cy: -0.1, scale: 1.3 };
-const ROOT_COLORS = ['#3d5afe', '#e8b04a', '#d9576b', '#3fb59a', '#a47ae0', '#dfe4ee'];
-const ROOT_NAMES = ['кобальт', 'латунь', 'краплак', 'виридоль', 'фиолет', 'кость'];
+const HOME: PlaneView = { cx: 0, cy: -0.1, scale: 1.4 };
+// Spec v2 §5.3 glazes: cobalt, ochre, madder, malachite, plum, graphite.
+const ROOT_COLORS = ['#2E47F5', '#C99A2E', '#A8433A', '#2E6E57', '#6A3D7A', '#3A3F46'];
+const ROOT_NAMES: Localized[] = [
+  { ru: 'кобальт', en: 'cobalt' },
+  { ru: 'охра', en: 'ochre' },
+  { ru: 'марена', en: 'madder' },
+  { ru: 'малахит', en: 'malachite' },
+  { ru: 'слива', en: 'plum' },
+  { ru: 'графит', en: 'graphite' },
+];
+
+const L: Record<string, Localized> = {
+  aria: {
+    ru: 'Бассейны Ньютона. Стрелки сдвигают вид, плюс и минус меняют масштаб.',
+    en: 'Newton basins. Arrow keys pan; plus and minus change zoom.',
+  },
+  hint: {
+    ru: 'Перетаскивайте кольца-корни. Тяните a в формуле, чтобы менять шаг.',
+    en: 'Drag the root rings. Drag a in the formula to change the step.',
+  },
+  rootAria: {
+    ru: 'Корень {i} ({name}): {pos}. Стрелки двигают, Delete удаляет.',
+    en: 'Root {i} ({name}): {pos}. Arrow keys move; Delete removes.',
+  },
+  stepLabel: { ru: 'Шаг a', en: 'Step a' },
+  stepHint: {
+    ru: 'a = 1 — классический метод Ньютона. Меньше — осторожные шаги, больше — перелёты и новые узоры.',
+    en: 'a = 1 is classic Newton. Smaller gives cautious steps; larger gives overshoots and new patterns.',
+  },
+  rootsTitle: { ru: 'Корни многочлена', en: 'Polynomial roots' },
+  methodTitle: { ru: 'Метод', en: 'Method' },
+  addRoot: { ru: 'Добавить корень', en: 'Add root' },
+  removeRoot: { ru: 'Убрать', en: 'Remove' },
+  symmetric: { ru: 'Симметрично', en: 'Symmetric' },
+  more: { ru: 'Подробнее', en: 'More' },
+  rootsCount: { ru: 'Корней', en: 'Roots' },
+  stepText: { ru: 'шаг a', en: 'step a' },
+  darkPoints: {
+    ru: 'Тёмные точки не сошлись к корню за отведённое число шагов.',
+    en: 'Dark points did not converge to a root within the step limit.',
+  },
+};
 
 const rootsCodec: Codec<C[]> = {
   parse: (raw) => {
@@ -26,7 +70,10 @@ const aCodec = numberCodec(0.2, 1.95, 3);
 const DEFAULT_ROOTS = rootsOfUnity(3, 1, Math.PI / 2);
 
 export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
-  void reducedMotion; // Newton has no continuous animation of its own.
+  void reducedMotion;
+  const lang = useLang();
+  const t = useT();
+  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handlesRef = useRef<HTMLDivElement>(null);
   const gl = useRef<{ gl: WebGL2RenderingContext; prog: Program; vao: WebGLVertexArrayObject; target: ScaledTarget } | null>(null);
@@ -114,6 +161,8 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
     r.forEach(([x, y], i) => flat.set([x, y], i * 2));
     ctx.uniform2fv(u.u_roots, flat);
     ctx.uniform3fv(u.u_colors, flattenColors(ROOT_COLORS, MAX_ROOTS));
+    ctx.uniform3f(u.u_paper, ...hexToRgb(themes.infinity.wall));
+    ctx.uniform3f(u.u_ink, ...hexToRgb(themes.infinity.ink));
     ctx.uniform1i(u.u_n, r.length);
     ctx.uniform1f(u.u_a, a);
     ctx.uniform1i(u.u_maxIter, a < 0.6 ? 400 : 160);
@@ -161,7 +210,7 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
 
   const addRoot = () => {
     if (roots.length >= MAX_ROOTS) return;
-    const angle = roots.length * 2.39996; // golden angle keeps new roots apart
+    const angle = roots.length * 2.39996;
     const next: C[] = [...roots, [0.75 * Math.cos(angle), 0.75 * Math.sin(angle)]];
     setRoots(next);
     setSelected(next.length - 1);
@@ -178,11 +227,17 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
     dirty.current = true;
   };
 
+  const fmtA = (v: number) => formatNumber(v, 2, lang);
+  const parseA = (raw: string) => {
+    const v = Number(raw.replace(/[\s\u2009\u00a0]/g, '').replace(',', '.'));
+    return Number.isFinite(v) ? v : undefined;
+  };
+
   if (error) return <ArtworkError message={error} />;
 
   return (
     <div className="art">
-      <canvas ref={canvasRef} className="art-canvas" tabIndex={0} aria-label="Бассейны Ньютона. Стрелки двигают изображение, плюс и минус меняют масштаб." />
+      <canvas ref={canvasRef} className="art-canvas" tabIndex={0} aria-label={t(L.aria)} />
       <div className="handles" ref={handlesRef}>
         {roots.map(([x, y], i) => (
           <button
@@ -191,7 +246,10 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
             className="handle"
             data-selected={selected === i}
             style={{ '--c': ROOT_COLORS[i] } as CSSProperties}
-            aria-label={`Корень ${i + 1} (${ROOT_NAMES[i]}): ${formatComplex(x, y, 2)}. Стрелки двигают, Delete удаляет.`}
+            aria-label={t(L.rootAria)
+              .replace('{i}', String(i + 1))
+              .replace('{name}', t(ROOT_NAMES[i]))
+              .replace('{pos}', formatComplex(x, y, 2, lang))}
             onPointerDown={onHandleDown(i)}
             onPointerMove={onHandleMove(i)}
             onPointerUp={onHandleUp}
@@ -201,44 +259,61 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
           />
         ))}
       </div>
-      <Panel
-        status={
-          <>
-            <div>
-              p(z) = {roots.map((_, i) => `(z − r${'₁₂₃₄₅₆'[i]})`).join('')}
-            </div>
-            <div>
-              Корней: <strong>{roots.length}</strong>, шаг a = <strong>{formatNumber(a, 2)}</strong>
-            </div>
-            <div>Тёмные точки не сошлись к корню за отведённое число шагов.</div>
-          </>
-        }
-      >
-        <Group title="Корни многочлена">
-          <div className="actions">
-            <ActionButton onClick={addRoot}>Добавить корень</ActionButton>
-            <ActionButton onClick={() => removeRoot()}>Убрать выбранный</ActionButton>
-            <ActionButton onClick={symmetric}>Расставить симметрично</ActionButton>
+
+      <RoomSlot slot="rule">
+        <span>z → z − </span>
+        <LiveNumber
+          value={a}
+          min={0.2}
+          max={1.95}
+          onChange={setA}
+          format={fmtA}
+          valueText={fmtA}
+          parse={parseA}
+          label={t(L.stepLabel)}
+          step={(v, dir, big) => v + dir * (big ? 0.1 : 0.02)}
+          width={4.2}
+        />
+        <span>·p(z)/p′(z)</span>
+      </RoomSlot>
+
+      <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
+
+      <div className="console" role="toolbar" aria-label={t(L.rootsTitle)}>
+        <button type="button" className="hbtn" disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
+          {t(L.addRoot)}
+        </button>
+        <button type="button" className="hbtn" disabled={roots.length <= 2} onClick={() => removeRoot()}>
+          {t(L.removeRoot)}
+        </button>
+        <button type="button" className="hbtn" onClick={symmetric}>
+          {t(L.symmetric)}
+        </button>
+        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
+          {t(L.more)}
+        </button>
+      </div>
+
+      <RoomSlot slot="understand">
+        <div className="panel__status">
+          <div>p(z) = {roots.map((_, i) => `(z − r${'₁₂₃₄₅₆'[i]})`).join('')}</div>
+          <div>
+            {t(L.rootsCount)}: <strong>{roots.length}</strong>, {t(L.stepText)} = <strong>{fmtA(a)}</strong>
           </div>
-        </Group>
-        <Group title="Метод">
-          <Slider
-            label="Шаг a"
-            value={a}
-            min={0.2}
-            max={1.95}
-            step={0.01}
-            onChange={setA}
-            format={(v) => formatNumber(v, 2)}
-            hint="a = 1 — классический метод Ньютона. Меньше — осторожные шаги и гладкие границы, больше — перелёты и новые узоры."
-          />
+          <div>{t(L.darkPoints)}</div>
+        </div>
+      </RoomSlot>
+
+      <RoomSlot slot="explore">
+        <Group title={t(L.methodTitle)}>
+          <Slider label={t(L.stepLabel)} value={a} min={0.2} max={1.95} step={0.01} onChange={setA} format={fmtA} hint={t(L.stepHint)} />
           <div className="actions">
-            <ActionButton onClick={() => setA(1)} pressed={a === 1}>
+            <ActionButton onClick={() => setA(1)} pressed={Math.abs(a - 1) < 1e-3}>
               a = 1
             </ActionButton>
           </div>
         </Group>
-      </Panel>
+      </RoomSlot>
     </div>
   );
 }

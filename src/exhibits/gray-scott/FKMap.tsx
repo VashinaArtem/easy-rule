@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useT } from '../../i18n/lang';
 import { F_RANGE, K_RANGE, presets, saddleNodeK } from './math';
 
 const W = 100;
@@ -20,6 +21,7 @@ interface Props {
 
 /** A plane of the two rule parameters: drag the point to move through all patterns. */
 export function FKMap({ F, k, onChange }: Props) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const down = useRef(false);
 
@@ -45,7 +47,7 @@ export function FKMap({ F, k, onChange }: Props) {
       className="fkmap"
       role="slider"
       tabIndex={0}
-      aria-label="Карта параметров F и k"
+      aria-label={t({ ru: 'Карта параметров F и k', en: 'F and k parameter map' })}
       aria-valuetext={`F = ${F.toFixed(4)}, k = ${k.toFixed(4)}`}
       onKeyDown={onKey}
       onPointerDown={(e) => {

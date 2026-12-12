@@ -1,59 +1,59 @@
-# Простое правило
+# Easy Rule / «Простое правило»
 
-Онлайн-выставка о красоте математики. Восемь открытых работ в четырёх залах, на русском языке. Каждая работа — живое вычисление: фракталы, дифференциальные уравнения, преобразование Фурье, расслоение Хопфа.
+An interactive online exhibition on the beauty of mathematics. **All 23 works are open across 5 themed halls**, bilingual in Russian and English. Each exhibit is a live real-time mathematical computation: fractals, strange attractors, reaction–diffusion, differential growth, Lenia, Physarum, Chladni plates, Penrose tilings, Poincaré hyperbolic geometry, ceramic minimal-surface approximations, Boy’s surface, E₈ root symmetry, 4D cross-sections, Navier–Stokes marbling, and Snell ray-splatted water caustics.
 
-Сайт: локально через Vite; готов к деплою на Vercel, Netlify или GitHub Pages.
+The site runs locally with Vite and builds to a static `dist/` ready for Vercel, Netlify, or GitHub Pages.
 
-## Запуск
+## Run
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173
 npm run build        # dist/
-npm run preview      # проверка production-сборки
+npm run preview      # verify production build
 ```
 
-## Проверки
+## Checks
 
 ```bash
-npm test             # 63 математических теста (Vitest)
-npm run typecheck
-npm run lint
-npm run shots        # скриншоты через Playwright + системный Chrome
-                     # PW_CHANNEL=chrome npm run shots -- --only=mandelbrot --vp=desktop
+npm test             # 134 math & model tests across 25 Vitest suites
+npm run typecheck    # strict tsc --noEmit
+npm run lint         # ESLint (0 errors, 0 warnings)
+npm run shots        # screenshots via Playwright + system Chrome
+                     # PW_CHANNEL=chrome npm run shots -- --only=fluid,caustics --vp=desktop,phone
 ```
 
-Миниатюры для фойе: `node scripts/thumbs.mjs` (нужен запущенный `npm run dev`).
+Hall thumbnails: `node scripts/thumbs.mjs` (requires `npm run dev` running).
 
-## Деплой
+## Deploy
 
-Сборка — статический `dist/`. SPA-роутинг уже настроен:
+Build output is a static `dist/`. SPA routing is configured:
 
-| Платформа | Что делает |
-|-----------|------------|
-| **Vercel** | `vercel.json` переписывает все пути на `index.html` |
+| Platform | Configuration |
+|----------|---------------|
+| **Vercel** | `vercel.json` rewrites all paths to `index.html` |
 | **Netlify** | `public/_redirects` → `/* /index.html 200` |
-| **GitHub Pages** | выложите `dist/`; для подпути задайте `base` в `vite.config.ts` |
+| **GitHub Pages** | publish `dist/`; set `base` in `vite.config.ts` for a subpath |
 
-На Vercel/Netlify достаточно подключить репозиторий: build command `npm run build`, output `dist`.
-
-## Структура
+## Layout
 
 ```
 src/
-  app/           # фойе, залы, страница работы, роутер
-  exhibits/      # по одной папке на работу + registry.ts
-  gl/            # WebGL2, df64, матрицы, вид плоскости
-  hooks/         # кадр, URL-состояние, pan/zoom, reduced motion
-  ui/            # Panel, Slider, Choice…
+  app/           # lobby, halls, room shell, composition zone, router
+  exhibits/      # 23 self-contained exhibit folders + registry.ts
+  gl/            # WebGL2 utilities, df64 double-float, matrices, plane view
+  hooks/         # frame loop, URL state codecs, pan/zoom, reduced motion
+  i18n/          # RU/EN localization and locale number formatting
+  theme/         # 5 hall material palettes (Print, Charcoal, Indigo, Concrete, Depth)
+  ui/            # LiveNumber, controls, language switcher
   styles/        # global, lobby, room
 scripts/         # screenshots.mjs, thumbs.mjs
-docs/            # CONCEPT, EXHIBITS, PROGRESS, screenshots/
-public/thumbs/   # превью работ для списков залов
+docs/            # CONCEPT, EXHIBITS, PROGRESS
+public/thumbs/   # 23 generated work previews + og.jpg
 ```
 
-## Документация
+## Docs
 
-- [docs/CONCEPT.md](docs/CONCEPT.md) — идея и устройство выставки
-- [docs/EXHIBITS.md](docs/EXHIBITS.md) — открытые работы и математика
-- [docs/PROGRESS.md](docs/PROGRESS.md) — статус, проверки, ограничения
+- [docs/CONCEPT.md](docs/CONCEPT.md) — curatorial architecture and five-hall design
+- [docs/EXHIBITS.md](docs/EXHIBITS.md) — all 23 open exhibits and their mathematics
+- [docs/PROGRESS.md](docs/PROGRESS.md) — verification status, tests, and known nuances

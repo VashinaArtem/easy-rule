@@ -1,0 +1,211 @@
+.chladni__canvas {
+  cursor: default;
+}
+
+.chladni__stud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.chladni__stud:active {
+  cursor: grabbing;
+}
+
+.chladni__stud:focus-visible {
+  outline: none;
+}
+
+.chladni__rule {
+  font-family: var(--serif);
+  font-style: italic;
+}
+
+.chladni__unit {
+  font-style: normal;
+}
+
+.chladni__note {
+  margin-left: 0.75em;
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 0.5em;
+  color: var(--ink-soft);
+  vertical-align: 0.25em;
+  white-space: nowrap;
+}
+
+.chladni__strip {
+  position: absolute;
+  z-index: 16;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: calc(0.35rem + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fstrip {
+  position: relative;
+  flex: 1;
+  height: 56px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fstrip:focus-visible {
+  outline-offset: 2px;
+}
+
+.fstrip__base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  height: 1px;
+  background: var(--line);
+}
+
+.fstrip__tick {
+  position: absolute;
+  bottom: 14px;
+  width: 1.5px;
+  margin-left: -0.75px;
+  height: 7px;
+  background: color-mix(in srgb, #c9a35e 55%, transparent);
+}
+
+.fstrip__tick[data-size='2'] {
+  height: 14px;
+  background: color-mix(in srgb, #c9a35e 75%, transparent);
+}
+
+.fstrip__tick[data-size='3'] {
+  height: 26px;
+  width: 2px;
+  margin-left: -1px;
+  background: #c9a35e;
+}
+
+.fstrip__label {
+  position: absolute;
+  bottom: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  line-height: 1;
+  color: #c9a35e;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fstrip__thumb {
+  position: absolute;
+  bottom: 8px;
+  top: 6px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.fstrip__thumb::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.fstrip__thumb--second {
+  background: none;
+  border-left: 2px dotted var(--ink-soft);
+}
+
+.fstrip__thumb--second::after {
+  background: var(--ink-soft);
+}
+
+.chladni__res {
+  flex: none;
+}
+
+.chladni__volume {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.35rem;
+}
+
+.chladni__volume input {
+  width: 6.5rem;
+  accent-color: var(--ink);
+}
+
+.live-scale {
+  --tick: #c9a35e;
+}
+
+.chladni__modes {
+  display: grid;
+  gap: 0.3rem;
+  margin-bottom: 0.8rem;
+}
+
+.chladni__modes li {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr 2.6rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.chladni__modes li > span:last-child {
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+.chladni__bar {
+  display: block;
+  height: 4px;
+  min-width: 1px;
+  background: #c9a35e;
+}
+
+.chladni__model {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 900px), (max-height: 560px) {
+  .chladni__note {
+    display: block;
+    margin: 0.15rem 0 0;
+    font-size: 0.78rem;
+    vertical-align: 0;
+  }
+  .chladni__strip {
+    left: 0.6rem;
+    right: 0.6rem;
+  }
+  .fstrip__label {
+    display: none;
+  }
+}

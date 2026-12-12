@@ -1,4 +1,6 @@
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useT } from '../i18n/lang';
+import { S } from '../i18n/strings';
 
 interface PanelProps {
   children: ReactNode;
@@ -11,9 +13,9 @@ export function Panel({ children, status }: PanelProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <aside className="panel" data-open={open} aria-label="Параметры работы">
+    <aside className="panel" data-open={open} aria-label="Work parameters">
       <button type="button" className="panel__toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-        {open ? 'Скрыть параметры' : 'Параметры'}
+        {open ? 'Hide parameters' : 'Parameters'}
       </button>
       <div className="panel__body" id={id}>
         {children}
@@ -115,11 +117,12 @@ export function ActionButton({ children, onClick, pressed }: { children: ReactNo
 }
 
 export function ArtworkError({ message }: { message: string }) {
+  const t = useT();
   return (
     <div className="artwork-error" role="alert">
-      <p>Эта работа не может запуститься в вашем браузере.</p>
+      <p>{t(S.cannotRun)}</p>
       <p className="artwork-error__detail">{message}</p>
-      <p>Попробуйте свежую версию Chrome, Safari, Firefox или Edge с включённым аппаратным ускорением.</p>
+      <p>{t(S.cannotRunHint)}</p>
     </div>
   );
 }

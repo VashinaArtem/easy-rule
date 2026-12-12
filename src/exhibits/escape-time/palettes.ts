@@ -1,17 +1,37 @@
+import type { Localized } from '../../i18n/lang';
+import { themes } from '../../theme/halls';
+
 export interface EscapePalette {
   id: string;
-  name: string;
-  /** Cyclic gradient; the first stop is the colour far from the set. */
+  name: Localized;
+  /** 'print' renders engraving-style ink on paper with a distance-estimated halo (Hall I default). */
+  mode?: 'bands' | 'print';
+  /** Cyclic gradient; the first stop is the colour far from the set (paper in 'print' mode). */
   stops: string[];
   inside: string;
   edge: string;
   edgeAmount: number;
+  halo?: string;
+  gold?: string;
 }
+
+const inf = themes.infinity;
 
 export const palettes: EscapePalette[] = [
   {
+    id: 'print',
+    name: { ru: 'Оттиск', en: 'Print' },
+    mode: 'print',
+    stops: [inf.wall, '#E4E7EE', '#C8D0F5', inf.materials.halo, '#B4BFE8'],
+    inside: inf.ink,
+    edge: inf.ink,
+    edgeAmount: 0.94,
+    halo: inf.materials.halo,
+    gold: inf.materials.gold,
+  },
+  {
     id: 'cobalt',
-    name: 'Кобальт',
+    name: { ru: 'Классика', en: 'Classic' },
     stops: ['#0b1024', '#16236e', '#2e47f5', '#a9b6ff', '#f4e6bd', '#c58d3f', '#43202a'],
     inside: '#04060d',
     edge: '#fff6dc',
@@ -19,7 +39,7 @@ export const palettes: EscapePalette[] = [
   },
   {
     id: 'pearl',
-    name: 'Жемчуг',
+    name: { ru: 'Жемчуг', en: 'Pearl' },
     stops: ['#0d0f20', '#3a2e69', '#9c78c4', '#f0c9d9', '#dff3ec', '#71b5b5', '#1a3949'],
     inside: '#06060c',
     edge: '#ffffff',
@@ -27,7 +47,7 @@ export const palettes: EscapePalette[] = [
   },
   {
     id: 'ember',
-    name: 'Угли',
+    name: { ru: 'Угли', en: 'Ember' },
     stops: ['#0a0a12', '#3b0f1c', '#a3261e', '#f08a24', '#ffe3a1', '#6a5a8c', '#141329'],
     inside: '#020203',
     edge: '#ffe9c4',
@@ -35,7 +55,7 @@ export const palettes: EscapePalette[] = [
   },
   {
     id: 'ink',
-    name: 'Тушь',
+    name: { ru: 'Тушь', en: 'Ink' },
     stops: ['#e3e6e2', '#d9ddd9', '#c3cad3', '#a9b3d6', '#d9ddd9'],
     inside: '#1c2024',
     edge: '#1c2024',
@@ -43,6 +63,7 @@ export const palettes: EscapePalette[] = [
   },
 ];
 
+export const hallPalettes = palettes.filter((p) => p.id !== 'ink');
 export const paletteIds = palettes.map((p) => p.id);
 
 export function getPalette(id: string): EscapePalette {

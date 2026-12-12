@@ -12,6 +12,14 @@
   --cobalt: #2e47f5;
   --cobalt-light: #8c9bff;
 
+  /* Theme tokens; src/theme/halls.ts overwrites them per hall. Defaults are the lobby. */
+  --wall: var(--plaster);
+  --surface: var(--plaster-deep);
+  --ink: var(--graphite);
+  --ink-soft: var(--graphite-soft);
+  --line: var(--rule);
+  --ui: var(--cobalt);
+
   --serif: 'Literata Variable', 'Literata', Georgia, serif;
   --sans: 'Golos Text Variable', 'Golos Text', system-ui, sans-serif;
 
@@ -50,8 +58,8 @@ html {
 
 body {
   margin: 0;
-  background: var(--plaster);
-  color: var(--graphite);
+  background: var(--wall);
+  color: var(--ink);
   font-family: var(--sans);
   font-size: var(--step-0);
   line-height: 1.55;
@@ -96,7 +104,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--cobalt);
+  outline: 2px solid var(--ui);
   outline-offset: 3px;
 }
 
@@ -110,8 +118,8 @@ button {
   top: -4rem;
   z-index: 100;
   padding: 0.6rem 1rem;
-  background: var(--graphite);
-  color: var(--plaster);
+  background: var(--ink);
+  color: var(--wall);
   text-decoration: none;
 }
 

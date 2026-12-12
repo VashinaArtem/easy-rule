@@ -1,43 +1,22 @@
-# Статус
+# Status
 
-**Сейчас:** первая версия открыта. Восемь работ в четырёх залах, русские этикетки, тесты, production-сборка и визуальная проверка в Chrome на трёх ширинах экрана.
+**Complete:** all **23 of 23 works** are open across all **5 halls** (`infinity`, `chaos`, `harmony`, `space`, `flows`), bilingual RU/EN, backed by 134 Vitest mathematical tests, clean TypeScript/ESLint, generated thumbnails, and Playwright visual verification on desktop and mobile viewports.
 
-## Что сделано
+## Verification summary
 
-- Оболочка: фойе с живым героем (Жюлиа), залы, маршрут prev/next, 404.
-- Зал I–IV: Мандельброт (df64), Жюлиа, Ньютон, Лоренц, Грея–Скотта, Фурье, модулярный круг, Хопф.
-- 63 теста Vitest по математике; `tsc` и `eslint` чистые; `npm run build` проходит.
-- Скриншоты: `docs/screenshots/` — desktop / tablet / phone для всех маршрутов; без ошибок консоли.
-- Превью: `public/thumbs/*.jpg`, `public/og.jpg`.
-- Документы: CONCEPT, EXHIBITS, этот файл; README с запуском и деплоем.
+| Check | Result |
+|-------|--------|
+| TypeScript (`npx tsc`) | 0 errors |
+| ESLint (`npx eslint src`) | 0 errors, 0 warnings |
+| Unit tests (`npx vitest run`) | 25 test files, 134 / 134 passing |
+| Production build (`npm run build`) | clean static `dist/` |
+| Thumbnails (`public/thumbs/*.jpg`) | 23 / 23 generated |
+| Visual QA (Playwright + Chrome, desktop & phone) | 0 console/page errors across all halls & exhibits |
 
-## Визуальные проверки (Chrome, Playwright)
+## Engineering notes & known limits
 
-| Проверка | Результат |
-|----------|-----------|
-| Все маршруты × 3 viewport, console errors | 0 ошибок |
-| Глубокий Мандельброт ×10⁹ | df64 самотест прошёл, узор читается |
-| Планшет ≤900px | панель уходит в нижний лист |
-| Телефон: этикетка + «Параметры» | ок; формула Фурье с `<sup>` |
-| `prefers-reduced-motion` | герой не дрейфует сам |
-| Reduced-motion Лоренц | сцена рисуется, автоповорот можно выключить |
-| Клавиатура (Ньютон) | Tab по корням, стрелки |
-
-Снимки лежат в `docs/screenshots/`. Пересъёмка: `PW_CHANNEL=chrome npm run shots`.
-
-## Ограничения
-
-1. **df64** — практический пол масштаба ≈ `4·10⁻¹¹`; ниже картинка деградирует.
-2. **Gray–Scott** — нужны float-текстуры (`EXT_color_buffer_float`); без них работа показывает ошибку, а не «пустой» холст.
-3. **Хопф, режим «вся сфера»** — при 60+ волокнах сцена плотная, часть дуг уходит за край кадра (стереографическая проекция).
-4. **Панели Лоренца и Хопфа** на высоте 900px прокручиваются; нижние подсказки частично за краем без скролла.
-5. **Первый набросок Мандельброта** — в этикетке указано авторство Брукса–Мательски (1978) и роль Мандельброта; это сознательная историческая оговорка, не «Мандельброт нарисовал первым».
-6. **Производительность** — целевые 60 fps на ноутбуке и ≥30 fps на телефоне соблюдаются на проверенных машинах при адаптивном разрешении во время жеста; отдельного автотеста fps нет.
-7. **Десять работ «в подготовке»** в реестре есть только как пункты списка.
-
-## Что дальше (не блокирует выпуск)
-
-- Сжать панели Хопфа/Лоренца без потери смысла.
-- Fade по радиусу для дальних волокон Хопфа.
-- Новые залы из списка «в подготовке».
-- Опционально: CI со `vitest` + `tsc` + lint на каждый push.
+1. **Float render targets** — `gray-scott`, `physarum`, `fluid`, and `caustics` require WebGL2 `EXT_color_buffer_float`; unsupported browsers receive a clean localized message via `ArtworkError`.
+2. **df64 Mandelbrot zoom** — practical floor ≈ `4·10⁻¹¹` before double-float mantissa limits appear.
+3. **Gyroid approximation** — uses the classic trigonometric level set `sin x cos y + sin y cos z + sin z cos x = t` (explicitly labeled as an approximation, not the exact Weierstrass minimal surface).
+4. **Chladni sand pacing** — uses a small Γ-acceleration factor toward nodal lines for crisp visual settling while keeping nodal zeroes exact.
+5. **Retired exhibit** — `/work/hopf` redirects gracefully with a retired-work notice pointing to Hall IV (`space`), and `/hall/dimensions` resolves as an alias to `/hall/space`.

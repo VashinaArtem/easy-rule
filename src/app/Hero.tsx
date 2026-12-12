@@ -7,6 +7,8 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { EscapeTimeRenderer } from '../exhibits/escape-time/renderer';
 import { getPalette } from '../exhibits/escape-time/palettes';
 import { formatComplex } from '../exhibits/escape-time/format';
+import { useT } from '../i18n/lang';
+import { S } from '../i18n/strings';
 
 const ink = getPalette('ink');
 const MAP_VIEW: PlaneView = { cx: -0.6, cy: 0, scale: 1.25 };
@@ -23,6 +25,7 @@ export function Hero() {
   const markerRef = useRef<HTMLSpanElement>(null);
   const readoutRef = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
+  const t = useT();
   const [failed, setFailed] = useState(false);
 
   const state = useRef({
@@ -113,8 +116,8 @@ export function Hero() {
     <header className="hero" ref={heroRef}>
       <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" data-failed={failed} />
       <div className="hero__text">
-        <p className="hero__kicker">Выставка о красоте математики</p>
-        <h1 className="hero__title">Простое правило</h1>
+        <p className="hero__kicker">{t({ ru: 'Выставка о красоте математики', en: 'An exhibition on the beauty of mathematics' })}</p>
+        <h1 className="hero__title">{t(S.site)}</h1>
         <p className="hero__rule">
           <span className="formula" translate="no">
             z → z² + c
@@ -122,10 +125,12 @@ export function Hero() {
           <span className="hero__readout num" ref={readoutRef} aria-hidden="true" />
         </p>
         <p className="hero__lead">
-          {touch ? 'Проведите пальцем по странице' : 'Ведите курсором по странице'}: точка c сдвигается, и узор Жюлиа меняется вместе с ней.
+          {touch
+            ? t({ ru: 'Проведите пальцем по странице: точка c сдвигается, и узор Жюлиа меняется вместе с ней.', en: 'Drag a finger across the page: point c shifts and the Julia pattern changes with it.' })
+            : t({ ru: 'Ведите курсором по странице: точка c сдвигается, и узор Жюлиа меняется вместе с ней.', en: 'Move the cursor across the page: point c shifts and the Julia pattern changes with it.' })}
         </p>
         <Link to="/hall/infinity" className="hero__enter">
-          Войти в первый зал
+          {t({ ru: 'Войти в первый зал', en: 'Enter the first hall' })}
         </Link>
       </div>
       <figure className="hero__map" aria-hidden="true">
@@ -133,7 +138,7 @@ export function Hero() {
           <canvas ref={mapRef} />
           <span className="hero__marker" ref={markerRef} />
         </div>
-        <figcaption>Где сейчас c: на границе множества Мандельброта</figcaption>
+        <figcaption>{t({ ru: 'Где сейчас c: на границе множества Мандельброта', en: 'Where c is now: on the Mandelbrot set boundary' })}</figcaption>
       </figure>
     </header>
   );
