@@ -3,7 +3,6 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider } from '../../ui/controls';
 import { PRESETS, type PhysarumParams, type PhysarumPreset } from './math';
@@ -13,6 +12,7 @@ const presetCodec = enumCodec<PhysarumPreset['id']>(['vessels', 'maze', 'islands
 
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
+  nextPreset: { ru: 'Следующая форма →', en: 'Next form →' },
   reseed: { ru: 'Рассеять заново', en: 'Reseed' },
   pause: { ru: 'Пауза', en: 'Pause' },
   resume: { ru: 'Продолжить', en: 'Resume' },
@@ -57,7 +57,6 @@ export default function Physarum() {
   const [trailLife, setTrailLife] = useState(preset.trailLife);
   const [speed, setSpeed] = useState(preset.speed);
   const [paused, setPaused] = useState(false);
-  const [menu, setMenu] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [gpuMeta, setGpuMeta] = useState<{ agentsK: number; grid: number }>({ agentsK: 115, grid: 512 });
 
@@ -242,35 +241,16 @@ export default function Physarum() {
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset.id === pr.id || undefined}
-                  onClick={() => {
-                    setPresetId(pr.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(pr.name)}
-                  <small>{t(pr.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button type="button" className="hbtn" onClick={reseed}>
-          {t(L.reseed)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+        <button
+          type="button"
+          className="hbtn hbtn--primary"
+          onClick={() => {
+            const idx = PRESETS.findIndex((pr) => pr.id === preset.id);
+            setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
+            setPaused(false);
+          }}
+        >
+          {t(L.nextPreset)}
         </button>
       </div>
 
@@ -281,12 +261,31 @@ export default function Physarum() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.groupExplore)}>
+        <Group title={t(L.presets)}>
+          <div className="mode-list">
+            {PRESETS.map((pr) => (
+              <button
+                key={pr.id}
+                type="button"
+                className="mode-card"
+                aria-pressed={preset.id === pr.id}
+                onClick={() => setPresetId(pr.id)}
+              >
+                <span className="mode-card__title">{t(pr.name)}</span>
+                <span className="mode-card__note">{t(pr.note)}</span>
+              </button>
+            ))}
+          </div>
           <div className="stage-chip-row">
             <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
               {t(paused ? L.resume : L.pause)}
             </button>
+            <button type="button" className="stage-chip" onClick={reseed}>
+              {t(L.reseed)}
+            </button>
           </div>
+        </Group>
+        <Group title={t(L.groupExplore)}>
           <Slider
             label={t(L.sensorAngle)}
             value={sensorAngleDeg}

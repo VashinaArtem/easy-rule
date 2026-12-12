@@ -3,7 +3,7 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Toggle } from '../../ui/controls';
 import {
@@ -22,6 +22,8 @@ const HALF_SPAN = 2.15;
 
 const L = {
   presets: { ru: 'Функции', en: 'Functions' },
+  nextFn: { ru: 'Следующая функция →', en: 'Next function →' },
+  tabGrid: { ru: 'Сетка и точки', en: 'Grid & points' },
   addZero: { ru: '+ Нуль', en: '+ Zero' },
   addPole: { ru: '+ Полюс', en: '+ Pole' },
   more: { ru: 'Ещё', en: 'More' },
@@ -95,7 +97,7 @@ export default function DomainColoring() {
   );
   const [modLines, setModLines] = useState(true);
   const [phaseLines, setPhaseLines] = useState(true);
-  const [menu, setMenu] = useState(false);
+  const [dockTab, setDockTab] = useState<'fn' | 'grid'>('fn');
   const [err, setErr] = useState<string | null>(null);
 
   const prevPresetRef = useRef(preset.id);
@@ -317,6 +319,7 @@ export default function DomainColoring() {
               <button
                 key={`z-${i}`}
                 type="button"
+                className="handle"
                 aria-label={`${t(L.zeroLabel)} a${i + 1}`}
                 onPointerDown={(e) => startDrag('zero', i, e)}
                 onKeyDown={(e) => nudgePoint('zero', i, e)}
@@ -457,42 +460,15 @@ export default function DomainColoring() {
       <RoomSlot slot="hint">{hintText}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset.id === p.id || undefined}
-                  onClick={() => {
-                    setPresetId(p.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(p.name)}
-                  <small>{t(p.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        {preset.mode === 'rational' ? (
-          <button type="button" className="hbtn" disabled={zeros.length >= MAX_ROOTS} onClick={() => addPoint('zero')}>
-            {t(L.addZero)}
-          </button>
-        ) : null}
-        {preset.mode === 'rational' ? (
-          <button type="button" className="hbtn" disabled={poles.length >= MAX_ROOTS} onClick={() => addPoint('pole')}>
-            {t(L.addPole)}
-          </button>
-        ) : null}
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+        <button
+          type="button"
+          className="hbtn hbtn--primary"
+          onClick={() => {
+            const idx = PRESETS.findIndex((p) => p.id === preset.id);
+            setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
+          }}
+        >
+          {t(L.nextFn)}
         </button>
       </div>
 
@@ -501,20 +477,57 @@ export default function DomainColoring() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.groupContours)}>
-          <Toggle label={t(L.modLines)} checked={modLines} onChange={setModLines} />
-          <Toggle label={t(L.phaseLines)} checked={phaseLines} onChange={setPhaseLines} />
-          {preset.mode === 'rational' ? (
-            <div className="stage-chip-row">
-              <button type="button" className="stage-chip" onClick={resetPoints}>
-                {t(L.reset)}
-              </button>
-              <button type="button" className="stage-chip" disabled={!selected} onClick={removeSelected}>
-                {t(L.removeSelected)}
-              </button>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'fn', label: t(L.presets) },
+            { id: 'grid', label: t(L.tabGrid) },
+          ]}
+        />
+        {dockTab === 'fn' ? (
+          <Group title={t(L.presets)}>
+            <div className="mode-list">
+              {PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="mode-card"
+                  aria-pressed={preset.id === p.id}
+                  onClick={() => setPresetId(p.id)}
+                >
+                  <span className="mode-card__title">{t(p.name)}</span>
+                  <span className="mode-card__note">{t(p.note)}</span>
+                </button>
+              ))}
             </div>
-          ) : null}
-        </Group>
+          </Group>
+        ) : (
+          <Group title={t(L.groupContours)}>
+            <Toggle label={t(L.modLines)} checked={modLines} onChange={setModLines} />
+            <Toggle label={t(L.phaseLines)} checked={phaseLines} onChange={setPhaseLines} />
+            {preset.mode === 'rational' ? (
+              <>
+                <div className="stage-chip-row">
+                  <button type="button" className="stage-chip" disabled={zeros.length >= MAX_ROOTS} onClick={() => addPoint('zero')}>
+                    {t(L.addZero)}
+                  </button>
+                  <button type="button" className="stage-chip" disabled={poles.length >= MAX_ROOTS} onClick={() => addPoint('pole')}>
+                    {t(L.addPole)}
+                  </button>
+                </div>
+                <div className="stage-chip-row">
+                  <button type="button" className="stage-chip" onClick={resetPoints}>
+                    {t(L.reset)}
+                  </button>
+                  <button type="button" className="stage-chip" disabled={!selected} onClick={removeSelected}>
+                    {t(L.removeSelected)}
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

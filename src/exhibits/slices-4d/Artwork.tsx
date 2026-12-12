@@ -4,9 +4,8 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { StageWidget } from '../../ui/StageWidget';
 import { Choice, Group, Slider } from '../../ui/controls';
 import {
   TESSERACT_EDGES,
@@ -61,6 +60,8 @@ const L = {
     en: 'Drag to orbit the sculpture. Scrub s and θ in the formula to turn a cube into a hexagonal prism.',
   },
   group4d: { ru: 'Повороты в 4D', en: '4D rotations' },
+  tabSlice: { ru: 'Сечение', en: 'Slice' },
+  tab4d: { ru: 'Форма и 4D', en: 'Shape & 4D' },
   diagramTitle: { ru: 'срез w = s', en: 'slice w = s' },
 } as const satisfies Record<string, Text>;
 
@@ -81,6 +82,7 @@ export default function Slices4D() {
   const [degYW, setDegYW] = useUrlState('yw', 45, degCodec);
   const [degZW, setDegZW] = useUrlState('zw', 0, degCodec);
   const [sweeping, setSweeping] = useState(false);
+  const [dockTab, setDockTab] = useState<'slice' | 'shape'>('slice');
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef({ yaw: 0.56, pitch: 0.36 });
@@ -258,113 +260,106 @@ export default function Slices4D() {
         >
           {t(sweeping ? L.sweepStop : L.sweepPlay)}
         </button>
-        <button
-          type="button"
-          className="hbtn"
-          onClick={() => setShape(shape === 'cube' ? 'sphere' : 'cube')}
-        >
-          {t(shape === 'cube' ? L.sphere : L.cube)}
-        </button>
-        <button
-          type="button"
-          className="hbtn"
-          aria-pressed={mode === 'projection'}
-          onClick={() => setMode(mode === 'slice' ? 'projection' : 'slice')}
-        >
-          {t(mode === 'slice' ? L.projection : L.slice)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
-
-      <StageWidget title={t(L.sliceWidgetTitle)} caption={statusText}>
-        <Slider
-          label="w"
-          value={s}
-          min={-Number(maxW.toFixed(2))}
-          max={Number(maxW.toFixed(2))}
-          step={0.02}
-          onChange={(v) => {
-            setSweeping(false);
-            setS(v);
-          }}
-          format={(v) => formatNumber(v, 2, lang)}
-        />
-        {shape === 'cube' ? (
-          <div className="stage-chip-row">
-            <button
-              type="button"
-              className="stage-chip"
-              aria-pressed={degXW === 0 && degYW === 0 && degZW === 0}
-              onClick={() => {
-                setDegXW(0);
-                setDegYW(0);
-                setDegZW(0);
-              }}
-            >
-              {t(L.chipCube)}
-            </button>
-            <button
-              type="button"
-              className="stage-chip"
-              aria-pressed={degXW === 45 && degYW === 45 && degZW === 0}
-              onClick={() => {
-                setDegXW(45);
-                setDegYW(45);
-                setDegZW(0);
-              }}
-            >
-              {t(L.chipPrism)}
-            </button>
-            <button
-              type="button"
-              className="stage-chip"
-              aria-pressed={degXW === 45 && degYW === 35 && degZW === 30}
-              onClick={() => {
-                setDegXW(45);
-                setDegYW(35);
-                setDegZW(30);
-              }}
-            >
-              {t(L.chipOcta)}
-            </button>
-          </div>
-        ) : null}
-      </StageWidget>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{statusText}</p>
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.group4d)}>
-          <Choice
-            label={t(L.shape)}
-            value={shape}
-            onChange={setShape}
-            options={[
-              { value: 'cube', label: t(L.cube) },
-              { value: 'sphere', label: t(L.sphere) },
-            ]}
-          />
-          <Choice
-            label={t(L.mode)}
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'slice', label: t(L.slice) },
-              { value: 'projection', label: t(L.projection) },
-            ]}
-          />
-          {shape === 'cube' ? (
-            <>
-              <Slider label={t(L.rotXW)} value={degXW} min={0} max={180} step={1} onChange={setDegXW} format={(v) => `${Math.round(v)}°`} />
-              <Slider label={t(L.rotYW)} value={degYW} min={0} max={180} step={1} onChange={setDegYW} format={(v) => `${Math.round(v)}°`} />
-              <Slider label={t(L.rotZW)} value={degZW} min={0} max={180} step={1} onChange={setDegZW} format={(v) => `${Math.round(v)}°`} />
-            </>
-          ) : null}
-        </Group>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'slice', label: t(L.tabSlice) },
+            { id: 'shape', label: t(L.tab4d) },
+          ]}
+        />
+        {dockTab === 'slice' ? (
+          <Group title={t(L.sliceWidgetTitle)}>
+            <Slider
+              label="w"
+              value={s}
+              min={-Number(maxW.toFixed(2))}
+              max={Number(maxW.toFixed(2))}
+              step={0.02}
+              onChange={(v) => {
+                setSweeping(false);
+                setS(v);
+              }}
+              format={(v) => formatNumber(v, 2, lang)}
+            />
+            {shape === 'cube' ? (
+              <div className="stage-chip-row">
+                <button
+                  type="button"
+                  className="stage-chip"
+                  aria-pressed={degXW === 0 && degYW === 0 && degZW === 0}
+                  onClick={() => {
+                    setDegXW(0);
+                    setDegYW(0);
+                    setDegZW(0);
+                  }}
+                >
+                  {t(L.chipCube)}
+                </button>
+                <button
+                  type="button"
+                  className="stage-chip"
+                  aria-pressed={degXW === 45 && degYW === 45 && degZW === 0}
+                  onClick={() => {
+                    setDegXW(45);
+                    setDegYW(45);
+                    setDegZW(0);
+                  }}
+                >
+                  {t(L.chipPrism)}
+                </button>
+                <button
+                  type="button"
+                  className="stage-chip"
+                  aria-pressed={degXW === 45 && degYW === 35 && degZW === 30}
+                  onClick={() => {
+                    setDegXW(45);
+                    setDegYW(35);
+                    setDegZW(30);
+                  }}
+                >
+                  {t(L.chipOcta)}
+                </button>
+              </div>
+            ) : null}
+            <p className="dock-section__caption">{statusText}</p>
+          </Group>
+        ) : (
+          <Group title={t(L.group4d)}>
+            <Choice
+              label={t(L.shape)}
+              value={shape}
+              onChange={setShape}
+              options={[
+                { value: 'cube', label: t(L.cube) },
+                { value: 'sphere', label: t(L.sphere) },
+              ]}
+            />
+            <Choice
+              label={t(L.mode)}
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'slice', label: t(L.slice) },
+                { value: 'projection', label: t(L.projection) },
+              ]}
+            />
+            {shape === 'cube' ? (
+              <>
+                <Slider label={t(L.rotXW)} value={degXW} min={0} max={180} step={1} onChange={setDegXW} format={(v) => `${Math.round(v)}°`} />
+                <Slider label={t(L.rotYW)} value={degYW} min={0} max={180} step={1} onChange={setDegYW} format={(v) => `${Math.round(v)}°`} />
+                <Slider label={t(L.rotZW)} value={degZW} min={0} max={180} step={1} onChange={setDegZW} format={(v) => `${Math.round(v)}°`} />
+              </>
+            ) : null}
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

@@ -4,8 +4,7 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { boolCodec, useUrlState } from '../../hooks/useUrlState';
 import { useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
-import { Choice, Group, Toggle } from '../../ui/controls';
+import { ActionButton, Choice, Group, Toggle } from '../../ui/controls';
 import {
   applyGivens8,
   buildCoxeterFrame,
@@ -297,15 +296,9 @@ export default function E8Symmetry() {
 
       <RoomSlot slot="hint">{hintText}</RoomSlot>
 
-      <div className="console" role="toolbar" aria-label="E8 controls">
+      <div className="console" role="toolbar" aria-label={t(L.crystallize)}>
         <button type="button" className="hbtn hbtn--primary" onClick={crystallize}>
           {t(L.crystallize)}
-        </button>
-        <button type="button" className="hbtn" onClick={triggerReflection}>
-          {t(L.reflect)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
         </button>
       </div>
 
@@ -315,6 +308,9 @@ export default function E8Symmetry() {
 
       <RoomSlot slot="explore">
         <Group title={t(L.groupExplore)}>
+          <div className="actions">
+            <ActionButton onClick={triggerReflection}>{t(L.reflect)}</ActionButton>
+          </div>
           <Toggle label={t(L.allEdges)} checked={allEdges} onChange={setAllEdges} />
           <Choice
             label={t(L.planes)}

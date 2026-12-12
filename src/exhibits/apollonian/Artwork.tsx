@@ -4,7 +4,6 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, intCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Toggle } from '../../ui/controls';
 import { PRESETS, generateGasket, type Circle, type PresetSpec } from './math';
@@ -22,6 +21,7 @@ const L = {
   addLayer: { ru: 'Добавить слой', en: 'Add layer' },
   subLayer: { ru: 'Убавить слой', en: 'Remove layer' },
   presets: { ru: 'Пресеты', en: 'Presets' },
+  nextPreset: { ru: 'Следующий узор →', en: 'Next pattern →' },
   resetView: { ru: 'Сбросить вид', en: 'Reset view' },
   showLabels: { ru: 'Подписи кривизны (целые)', en: 'Integer curvature labels' },
   autoDepth: { ru: 'Достраивать при приближении', en: 'Deepen on zoom' },
@@ -67,7 +67,6 @@ export default function Apollonian() {
   const [gen, setGen] = useUrlState('n', 5, genCodec);
   const [showLabels, setShowLabels] = useState(true);
   const [autoDepth, setAutoDepth] = useState(true);
-  const [menu, setMenu] = useState(false);
 
   const preset = useMemo(() => PRESETS.find((p) => p.id === presetId) ?? PRESETS[0], [presetId]);
   const sideOpen = room.sheet !== null;
@@ -346,37 +345,15 @@ export default function Apollonian() {
       <RoomSlot slot="hint">{hintText}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset.id === p.id || undefined}
-                  onClick={() => {
-                    setPresetId(p.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(p.name)}
-                  <small>{t(p.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        {zoomReadout > 1.05 ? (
-          <button type="button" className="hbtn" onClick={resetView}>
-            {t(L.resetView)}
-          </button>
-        ) : null}
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+        <button
+          type="button"
+          className="hbtn hbtn--primary"
+          onClick={() => {
+            const idx = PRESETS.findIndex((p) => p.id === preset.id);
+            setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
+          }}
+        >
+          {t(L.nextPreset)}
         </button>
       </div>
 
@@ -390,6 +367,22 @@ export default function Apollonian() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.presets)}>
+          <div className="mode-list">
+            {PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="mode-card"
+                aria-pressed={preset.id === p.id}
+                onClick={() => setPresetId(p.id)}
+              >
+                <span className="mode-card__title">{t(p.name)}</span>
+                <span className="mode-card__note">{t(p.note)}</span>
+              </button>
+            ))}
+          </div>
+        </Group>
         <Group title={t(L.groupView)}>
           <Toggle label={t(L.autoDepth)} checked={autoDepth} onChange={setAutoDepth} />
           <Toggle label={t(L.showLabels)} checked={showLabels} onChange={setShowLabels} />

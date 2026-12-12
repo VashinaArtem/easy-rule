@@ -8,9 +8,11 @@ export interface RoomSlots {
   exhibit: OpenExhibit;
   /** Where the live formula goes on the wall label. */
   rule: HTMLElement | null;
-  /** One-line hint under the formula. */
+  /** One-line hint under the formula (hidden on mobile for clean minimalism). */
   hint: HTMLElement | null;
-  /** Extra diagnostic info inside the "About" sheet. */
+  /** Live dynamic status caption centered right below the main artwork figure. */
+  caption: HTMLElement | null;
+  /** Extra diagnostic info inside the "About" sheet (opens on the left). */
   understand: HTMLElement | null;
   /** Interactive controls rendered inside the collapsible right-side Controls dock. */
   explore: HTMLElement | null;
@@ -37,7 +39,7 @@ export function RoomSlot({
   slot,
   children,
 }: {
-  slot: 'rule' | 'hint' | 'understand' | 'explore' | 'dock';
+  slot: 'rule' | 'hint' | 'caption' | 'understand' | 'explore' | 'dock';
   children: ReactNode;
 }) {
   const ctx = useContext(RoomContext);

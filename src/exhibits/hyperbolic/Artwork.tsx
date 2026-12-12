@@ -3,9 +3,8 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { intCodec, useUrlState } from '../../hooks/useUrlState';
 import { useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { Group, Toggle } from '../../ui/controls';
+import { ActionButton, Group, Toggle } from '../../ui/controls';
 import {
   IDENTITY_MOBIUS,
   PRESETS,
@@ -23,6 +22,7 @@ const qCodec = intCodec(3, 12);
 
 const L = {
   presets: { ru: 'Мозаики', en: 'Tilings' },
+  nextPreset: { ru: 'Следующая мозаика →', en: 'Next tiling →' },
   center: { ru: 'В центр', en: 'Center' },
   more: { ru: 'Ещё', en: 'More' },
   showEdges: { ru: 'Выделять границы многоугольников', en: 'Emphasize polygon edges' },
@@ -53,7 +53,6 @@ export default function HyperbolicPlane() {
   const [p, setP] = useUrlState('p', 7, pCodec);
   const [q, setQ] = useUrlState('q', 3, qCodec);
   const [showEdges, setShowEdges] = useState(true);
-  const [menu, setMenu] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   // Guarantee (p - 2)(q - 2) > 4 even if URL had Euclidean/spherical numbers
@@ -317,37 +316,21 @@ export default function HyperbolicPlane() {
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={validPair[0] === pr.p && validPair[1] === pr.q ? 'true' : undefined}
-                  onClick={() => {
-                    setP(pr.p);
-                    setQ(pr.q);
-                    recenter();
-                    setMenu(false);
-                  }}
-                >
-                  {t(pr.name)}
-                  <small>{t(pr.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button type="button" className="hbtn" onClick={recenter}>
-          {t(L.center)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+        <button
+          type="button"
+          className="hbtn hbtn--primary"
+          onClick={() => {
+            const idx = Math.max(
+              0,
+              PRESETS.findIndex((pr) => pr.p === validPair[0] && pr.q === validPair[1]),
+            );
+            const next = PRESETS[(idx + 1) % PRESETS.length];
+            setP(next.p);
+            setQ(next.q);
+            recenter();
+          }}
+        >
+          {t(L.nextPreset)}
         </button>
       </div>
 
@@ -358,6 +341,29 @@ export default function HyperbolicPlane() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.presets)}>
+          <div className="mode-list">
+            {PRESETS.map((pr) => (
+              <button
+                key={pr.id}
+                type="button"
+                className="mode-card"
+                aria-pressed={validPair[0] === pr.p && validPair[1] === pr.q}
+                onClick={() => {
+                  setP(pr.p);
+                  setQ(pr.q);
+                  recenter();
+                }}
+              >
+                <span className="mode-card__title">{t(pr.name)}</span>
+                <span className="mode-card__note">{t(pr.note)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="actions">
+            <ActionButton onClick={recenter}>{t(L.center)}</ActionButton>
+          </div>
+        </Group>
         <Group title={t(L.groupExplore)}>
           <Toggle label={t(L.showEdges)} checked={showEdges} onChange={setShowEdges} />
         </Group>

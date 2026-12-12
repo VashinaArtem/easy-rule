@@ -5,7 +5,6 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { enumCodec, intCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -86,7 +85,6 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
   const [showTarget, setShowTarget] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [custom, setCustom] = useState<Pt[] | null>(null);
-  const [menu, setMenu] = useState(false);
 
   const curve = useMemo(() => (contourId === 'custom' && custom ? custom : buildCurve(contourId === 'custom' ? 'heart' : contourId)), [contourId, custom]);
   const coefs = useMemo(() => dft(curve), [curve]);
@@ -106,15 +104,6 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
     live.current = { series, curve, paused, showCircles, showTarget, speed, drawing, reducedMotion, sheet: room.sheet };
     dirty.current = true;
   }, [series, curve, paused, showCircles, showTarget, speed, drawing, reducedMotion, room.sheet]);
-
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
-    };
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [menu]);
 
   useEffect(() => {
     trail.current = [];
@@ -231,38 +220,8 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{drawing ? t(L.drawHint) : t(L.errHint).replace('{e}', errStr)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.shape)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.shape)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {contours.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={shapeValue === c.id || undefined}
-                  onClick={() => {
-                    setDrawing(false);
-                    setContourId(c.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(c.name)}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={drawing} onClick={() => setDrawing((d) => !d)}>
           {t(drawing ? L.cancel : L.drawOwn)}
-        </button>
-        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-          {t(paused ? L.resume : L.pause)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
         </button>
       </div>
 
@@ -274,6 +233,29 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.shape)}>
+          <div className="stage-chip-row" role="group" aria-label={t(L.shape)}>
+            {contours.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="stage-chip"
+                aria-pressed={shapeValue === c.id}
+                onClick={() => {
+                  setDrawing(false);
+                  setContourId(c.id);
+                }}
+              >
+                {t(c.name)}
+              </button>
+            ))}
+          </div>
+          <div className="stage-chip-row">
+            <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {t(paused ? L.resume : L.pause)}
+            </button>
+          </div>
+        </Group>
         <Group title={t(L.circlesTitle)}>
           <Toggle label={t(L.showCircles)} checked={showCircles} onChange={setShowCircles} />
           <Toggle label={t(L.showTarget)} checked={showTarget} onChange={setShowTarget} />

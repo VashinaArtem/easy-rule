@@ -123,13 +123,20 @@ function ArtworkStage({ exhibit }: { exhibit: OpenExhibit }) {
   );
 }
 
-/** Room styled with its hall's tokens: full-bleed canvas, unified collapsible Controls dock, clean About card, glass Guide. */
+/**
+ * Unified museum room:
+ * - Bottom-left: Title + live interactive formula + "About" button (opens left museum sheet).
+ * - Bottom-center (optional): Live dynamic status caption right under the sculpture/figure.
+ * - Bottom-right: One primary "wow" action button per exhibit (zero clutter, zero horizontal scrolling).
+ * - Right (desktop) / compact bottom drawer (mobile): Collapsible "Controls" dock with all settings & presets.
+ */
 function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   const hall = getHall(exhibit.hall)!;
   usePageMeta(exhibit.title, hall.id);
   const t = useT();
   const [rule, setRule] = useState<HTMLElement | null>(null);
   const [hint, setHint] = useState<HTMLElement | null>(null);
+  const [caption, setCaption] = useState<HTMLElement | null>(null);
   const [understand, setUnderstand] = useState<HTMLElement | null>(null);
   const [explore, setExplore] = useState<HTMLElement | null>(null);
   const [dock, setDock] = useState<HTMLElement | null>(null);
@@ -148,7 +155,13 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
 
   const setSheet = (tab: SheetTab | null) => {
     setSheetState(tab);
-    if (tab !== null) setGuideOpenState(false);
+    if (tab !== null) {
+      setGuideOpenState(false);
+      // On small screens, close Controls drawer so About drawer has clean space
+      if (typeof window !== 'undefined' && !window.matchMedia(DESKTOP_MQ).matches) {
+        setDockOpenState(false);
+      }
+    }
   };
   const setGuideOpen = (open: boolean) => {
     setGuideOpenState(open);
@@ -156,7 +169,9 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   };
   const setDockOpen = (open: boolean) => {
     setDockOpenState(open);
-    if (open) setSheetState(null);
+    if (open && typeof window !== 'undefined' && !window.matchMedia(DESKTOP_MQ).matches) {
+      setSheetState(null);
+    }
   };
 
   useEffect(() => {
@@ -174,6 +189,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
         exhibit,
         rule,
         hint,
+        caption,
         understand,
         explore,
         dock,
@@ -185,27 +201,42 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
         setDockOpen,
       }}
     >
-      <div className="room" data-room="hall" data-sheet={sheet ?? 'none'} data-guide={guideOpen ? 'open' : 'closed'}>
+      <div
+        className="room"
+        data-room="hall"
+        data-sheet={sheet ?? 'none'}
+        data-guide={guideOpen ? 'open' : 'closed'}
+        data-dock={dockOpen ? 'open' : 'closed'}
+      >
         <RoomBar exhibit={exhibit} hall={hall} guideOpen={guideOpen} onToggleGuide={() => setGuideOpen(!guideOpen)} />
         <ArtworkStage exhibit={exhibit} />
         <FirstTouchCue exhibitId={exhibit.id} hidden={sheet !== null || guideOpen} />
 
+        {/* Dynamic live status centered right under the artwork figure (e.g. Boy's surface normal loop) */}
+        <div className="stage-caption" ref={setCaption} aria-live="polite" />
+
+        {/* Bottom-left wall label: title, live formula, and "About" button directly underneath */}
         <section className="hlabel" aria-labelledby="label-title">
           <h1 id="label-title" className="hlabel__title">
             {t(exhibit.title)}
           </h1>
           <p className="hlabel__rule formula" translate="no" ref={setRule} />
           <p className="hlabel__hint" ref={setHint} aria-live="polite" />
+          {!isThumb ? (
+            <button
+              type="button"
+              className="hlabel__about"
+              aria-expanded={sheet !== null}
+              onClick={() => setSheet(sheet ? null : 'understand')}
+            >
+              {t(S.aboutBtn)}
+            </button>
+          ) : null}
         </section>
 
-        {/* Unified collapsible right-side Controls panel (all interactive widgets & explore parameters live here) */}
+        {/* Unified collapsible Controls panel (top-right on desktop; compact bottom drawer on mobile) */}
         {!isThumb ? (
-          <aside
-            className="control-dock"
-            data-open={dockOpen}
-            hidden={sheet !== null}
-            aria-label={t(S.controlsBtn)}
-          >
+          <aside className="control-dock" data-open={dockOpen} aria-label={t(S.controlsBtn)}>
             {dockOpen ? (
               <div className="control-dock__panel">
                 <div className="control-dock__head">
@@ -239,8 +270,8 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
           </aside>
         ) : null}
 
-        {/* Pure About sheet: story, author, what is happening right now (strictly above bottom console) */}
-        <aside className="sheet" hidden={!sheet} aria-label={t(S.aboutWork)}>
+        {/* Pure About sheet: opens on the LEFT above the title/formula (never blocks Controls!) */}
+        <aside className="sheet sheet--left" hidden={!sheet} aria-label={t(S.aboutWork)}>
           <div className="sheet__head">
             <h2 className="sheet__title">{t(S.aboutBtn)}</h2>
             <button type="button" className="sheet__close" onClick={() => setSheet(null)} aria-label={t(S.close)}>

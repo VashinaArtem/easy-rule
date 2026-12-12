@@ -5,9 +5,9 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { Group, Slider, Toggle } from '../../ui/controls';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { dbToGain, ToneEngine } from '../chladni/audio';
 import type { ArtworkProps } from '../types';
@@ -44,10 +44,11 @@ const L: Record<string, Localized> = {
   phiLabel: { ru: 'Сдвиг фазы φ', en: 'Phase shift φ' },
   soundOn: { ru: 'Включить звук', en: 'Turn on sound' },
   soundOff: { ru: 'Без звука', en: 'Mute' },
+  autoStart: { ru: '▶ Листать интервалы', en: '▶ Cycle intervals' },
+  autoStop: { ru: 'Стоп', en: 'Stop' },
   presets: { ru: 'Интервалы', en: 'Intervals' },
   pause: { ru: 'Пауза', en: 'Pause' },
   resume: { ru: 'Продолжить', en: 'Resume' },
-  more: { ru: 'Подробнее', en: 'More' },
   oscTitle: { ru: 'Осциллограф', en: 'Oscilloscope' },
   detune: { ru: 'Расстройка Y', en: 'Y detune' },
   detuneHint: { ru: 'Малое отклонение от целого отношения заставляет фигуру вращаться.', en: 'A tiny offset from an integer ratio sets the figure spinning.' },
@@ -80,7 +81,8 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
   const [sound, setSound] = useState(false);
   const [volumeDb, setVolumeDb] = useState(-24);
   const [showGrid, setShowGrid] = useState(true);
-  const [menu, setMenu] = useState(false);
+  const [autoCycle, setAutoCycle] = useState(false);
+  const [dockTab, setDockTab] = useState<'intervals' | 'scope'>('intervals');
 
   const live = useRef({ fx, fy, phiDeg, speed, paused, showGrid, sheet: room.sheet, reducedMotion });
   const sim = useRef({ time: 0, trail: [] as TrailPt[] });
@@ -90,13 +92,25 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
   }, [fx, fy, phiDeg, speed, paused, showGrid, room.sheet, reducedMotion]);
 
   useEffect(() => {
-    if (!menu) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
+    if (!autoCycle) return;
+    setPaused(false);
+    let idx = Math.max(
+      0,
+      presets.findIndex((p) => Math.abs(p.fx - live.current.fx) < 0.05 && Math.abs(p.fy - live.current.fy) < 0.05),
+    );
+    const apply = (i: number) => {
+      const p = presets[i % presets.length];
+      setFx(p.fx);
+      setFy(Number((p.fy + 0.015).toFixed(3)));
+      setPhiDeg(p.phiDeg);
     };
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [menu]);
+    apply(idx + 1);
+    const timer = window.setInterval(() => {
+      idx = (idx + 1) % presets.length;
+      apply(idx);
+    }, 3800);
+    return () => window.clearInterval(timer);
+  }, [autoCycle, setFx, setFy, setPhiDeg]);
 
   // Pre-seed a full phosphor trace on first load or parameter change when paused.
   useEffect(() => {
@@ -252,37 +266,8 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{t(isPure ? L.pureHint : L.turnHint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button type="button" className="hbtn hbtn--primary" aria-pressed={sound} onClick={toggleSound}>
-          {t(sound ? L.soundOff : L.soundOn)}
-        </button>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {presets.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={activePreset === p.id || undefined}
-                  onClick={() => {
-                    setFx(p.fx);
-                    setFy(p.fy);
-                    setPhiDeg(p.phiDeg);
-                    setMenu(false);
-                  }}
-                >
-                  {t(p.name)}
-                  <small>{t(p.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+        <button type="button" className="hbtn hbtn--primary" aria-pressed={autoCycle} onClick={() => setAutoCycle((a) => !a)}>
+          {t(autoCycle ? L.autoStop : L.autoStart)}
         </button>
       </div>
 
@@ -296,26 +281,69 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.oscTitle)}>
-          <div className="stage-chip-row">
-            <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-              {t(paused ? L.resume : L.pause)}
-            </button>
-          </div>
-          <Toggle label={t(L.showGrid)} checked={showGrid} onChange={setShowGrid} />
-          <Slider
-            label={t(L.detune)}
-            value={Math.max(-0.08, Math.min(0.08, detune))}
-            min={-0.08}
-            max={0.08}
-            step={0.005}
-            onChange={(d) => setFy(Math.max(1, Math.min(9, baseY + d)))}
-            format={(v) => `${v >= 0 ? '+' : '−'}${formatNumber(Math.abs(v), 3, lang)}`}
-            hint={t(L.detuneHint)}
-          />
-          <Slider label={t(L.speed)} value={speed} min={0.25} max={2.5} step={0.05} onChange={setSpeed} format={(v) => `×${formatNumber(v, 2, lang)}`} />
-          <Slider label={t(L.volume)} value={volumeDb} min={-42} max={-12} step={1} onChange={setVolumeDb} format={(v) => `${v} dB`} />
-        </Group>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'intervals', label: t(L.presets) },
+            { id: 'scope', label: t(L.oscTitle) },
+          ]}
+        />
+        {dockTab === 'intervals' ? (
+          <Group title={t(L.presets)}>
+            <div className="stage-chip-row">
+              <button type="button" className="stage-chip" aria-pressed={sound} onClick={toggleSound}>
+                {t(sound ? L.soundOff : L.soundOn)}
+              </button>
+            </div>
+            <div className="mode-list" role="group" aria-label={t(L.presets)}>
+              {presets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="mode-card"
+                  aria-pressed={activePreset === p.id}
+                  onClick={() => {
+                    setAutoCycle(false);
+                    setFx(p.fx);
+                    setFy(p.fy);
+                    setPhiDeg(p.phiDeg);
+                  }}
+                >
+                  <span className="mode-card__title">{t(p.name)}</span>
+                  <span className="mode-card__note">{t(p.note)}</span>
+                </button>
+              ))}
+            </div>
+          </Group>
+        ) : (
+          <Group title={t(L.oscTitle)}>
+            <div className="stage-chip-row">
+              <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+                {t(paused ? L.resume : L.pause)}
+              </button>
+              <button type="button" className="stage-chip" aria-pressed={sound} onClick={toggleSound}>
+                {t(sound ? L.soundOff : L.soundOn)}
+              </button>
+            </div>
+            <Toggle label={t(L.showGrid)} checked={showGrid} onChange={setShowGrid} />
+            <Slider
+              label={t(L.detune)}
+              value={Math.max(-0.08, Math.min(0.08, detune))}
+              min={-0.08}
+              max={0.08}
+              step={0.005}
+              onChange={(d) => {
+                setAutoCycle(false);
+                setFy(Math.max(1, Math.min(9, baseY + d)));
+              }}
+              format={(v) => `${v >= 0 ? '+' : '−'}${formatNumber(Math.abs(v), 3, lang)}`}
+              hint={t(L.detuneHint)}
+            />
+            <Slider label={t(L.speed)} value={speed} min={0.25} max={2.5} step={0.05} onChange={setSpeed} format={(v) => `×${formatNumber(v, 2, lang)}`} />
+            <Slider label={t(L.volume)} value={volumeDb} min={-42} max={-12} step={1} onChange={setVolumeDb} format={(v) => `${v} dB`} />
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

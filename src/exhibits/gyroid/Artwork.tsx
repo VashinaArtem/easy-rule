@@ -4,7 +4,6 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider } from '../../ui/controls';
 import { buildGyroidMesh, type GyroidMeshData } from './math';
@@ -170,7 +169,6 @@ export default function GyroidExhibit() {
   const [delta, setDelta] = useUrlState('d', preset.delta, deltaCodec);
   const [cutZ, setCutZ] = useState(preset.cutZ);
   const [zoom, setZoom] = useState(1.0);
-  const [menu, setMenu] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef({ yaw: preset.yaw, pitch: preset.pitch, zoom: 1.0 });
@@ -459,31 +457,7 @@ export default function GyroidExhibit() {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
-      <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset.id === pr.id || undefined}
-                  onClick={() => {
-                    setPresetId(pr.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(pr.name)}
-                  <small>{t(pr.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+      <div className="console" role="toolbar" aria-label={t(L.sliceBtn)}>
         <button
           type="button"
           className="hbtn hbtn--primary"
@@ -492,9 +466,6 @@ export default function GyroidExhibit() {
         >
           {t(isCut ? L.fullBtn : L.sliceBtn)}
         </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
 
       <RoomSlot slot="understand">
@@ -502,6 +473,22 @@ export default function GyroidExhibit() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.presets)}>
+          <div className="mode-list">
+            {PRESETS.map((pr) => (
+              <button
+                key={pr.id}
+                type="button"
+                className="mode-card"
+                aria-pressed={preset.id === pr.id}
+                onClick={() => setPresetId(pr.id)}
+              >
+                <span className="mode-card__title">{t(pr.name)}</span>
+                <span className="mode-card__note">{t(pr.note)}</span>
+              </button>
+            ))}
+          </div>
+        </Group>
         <Group title={t(L.groupExplore)}>
           <Slider
             label={t(L.scaleLabel)}

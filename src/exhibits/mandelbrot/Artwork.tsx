@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RoomSlot, useRoom } from '../../app/room';
+import { RoomSlot } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import type { PlaneView } from '../../gl/view';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { enumCodec, numberCodec, readUrlParam, useUrlState, writeUrlParam } from '../../hooks/useUrlState';
 import { useLang, useT, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
-import { ArtworkError, Choice, Group, Slider } from '../../ui/controls';
+import { ActionButton, ArtworkError, Choice, Group, Slider } from '../../ui/controls';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { StageWidget } from '../../ui/StageWidget';
 import type { ArtworkProps } from '../types';
 import { autoIterations } from '../escape-time/math';
 import { formatComplex, formatZoom } from '../escape-time/format';
@@ -132,7 +131,6 @@ function viewFromUrl(): PlaneView {
 export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   const lang = useLang();
   const t = useT();
-  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<EscapeTimeRenderer | null>(null);
   const view = useRef<PlaneView>(viewFromUrl());
@@ -146,6 +144,7 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   const [deepOk, setDeepOk] = useState(true);
   const [snapshot, setSnapshot] = useState<PlaneView>(view.current);
   const [location, setLocation] = useState<string | null>('home');
+  const [dockTab, setDockTab] = useState<'places' | 'color'>('places');
 
   const palette = getPalette(paletteId);
   const minScale = rendererRef.current?.minScale ?? 4e-11;
@@ -278,30 +277,7 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
         <button type="button" className="hbtn hbtn--primary" onClick={flyNext}>
           {t(L.nextPlace)} →
         </button>
-        <button type="button" className="hbtn" onClick={() => goTo('home')}>
-          {t(L.resetHome)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
-
-      <StageWidget title={t(L.places)} caption={t(L.placesCaption)}>
-        <div className="landmark-grid">
-          {locations.map((loc) => (
-            <button
-              key={loc.id}
-              type="button"
-              className="landmark-card"
-              aria-current={location === loc.id ? 'true' : undefined}
-              onClick={() => goTo(loc.id)}
-            >
-              <LandmarkThumb id={loc.id} view={loc.view} />
-              <span>{t(loc.name)}</span>
-            </button>
-          ))}
-        </div>
-      </StageWidget>
 
       <RoomSlot slot="understand">
         <div className="panel__status">
@@ -319,20 +295,51 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.color)}>
-          <Choice label={t(L.palette)} value={paletteId} onChange={setPaletteId} columns={2} options={hallPalettes.map((p) => ({ value: p.id, label: t(p.name) }))} />
-          <Slider label={t(L.rhythm)} value={density} min={0.3} max={3} step={0.05} onChange={setDensity} format={(v) => v.toFixed(2)} />
-          <Slider
-            label={t(L.detail)}
-            value={detail}
-            min={0.5}
-            max={4}
-            step={0.25}
-            onChange={setDetail}
-            format={(v) => `×${v}`}
-            hint={t(L.detailHint)}
-          />
-        </Group>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'places', label: t(L.places) },
+            { id: 'color', label: t(L.color) },
+          ]}
+        />
+        {dockTab === 'places' ? (
+          <Group title={t(L.places)}>
+            <div className="landmark-grid">
+              {locations.map((loc) => (
+                <button
+                  key={loc.id}
+                  type="button"
+                  className="landmark-card"
+                  aria-current={location === loc.id ? 'true' : undefined}
+                  onClick={() => goTo(loc.id)}
+                >
+                  <LandmarkThumb id={loc.id} view={loc.view} />
+                  <span>{t(loc.name)}</span>
+                </button>
+              ))}
+            </div>
+            <p className="dock-section__caption">{t(L.placesCaption)}</p>
+            <div className="actions">
+              <ActionButton onClick={() => goTo('home')}>{t(L.resetHome)}</ActionButton>
+            </div>
+          </Group>
+        ) : (
+          <Group title={t(L.color)}>
+            <Choice label={t(L.palette)} value={paletteId} onChange={setPaletteId} columns={2} options={hallPalettes.map((p) => ({ value: p.id, label: t(p.name) }))} />
+            <Slider label={t(L.rhythm)} value={density} min={0.3} max={3} step={0.05} onChange={setDensity} format={(v) => v.toFixed(2)} />
+            <Slider
+              label={t(L.detail)}
+              value={detail}
+              min={0.5}
+              max={4}
+              step={0.25}
+              onChange={setDetail}
+              format={(v) => `×${v}`}
+              hint={t(L.detailHint)}
+            />
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

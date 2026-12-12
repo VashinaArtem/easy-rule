@@ -4,9 +4,8 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { StageWidget } from '../../ui/StageWidget';
 import { Group, Toggle } from '../../ui/controls';
 import {
   PRESETS,
@@ -32,6 +31,9 @@ const paramCodec = numberCodec(PARAM_MIN, PARAM_MAX, 3);
 
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
+  nextPreset: { ru: 'Следующий узор →', en: 'Next pattern →' },
+  tabMap: { ru: 'Карта (a, b)', en: 'Map (a, b)' },
+  tabView: { ru: 'Вид', en: 'Look' },
   lookInk: { ru: 'Бумага', en: 'Paper' },
   lookCharcoal: { ru: 'Уголь', en: 'Charcoal' },
   clifford: { ru: 'Клиффорд', en: 'Clifford' },
@@ -104,7 +106,7 @@ export default function Attractors() {
   const [d, setD] = useUrlState('d', 0.7, paramCodec);
   const [look, setLook] = useUrlState<Look>('look', 'charcoal', lookCodec);
   const [fading, setFading] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [dockTab, setDockTab] = useState<'map' | 'view'>('map');
   const [collapsed, setCollapsed] = useState(false);
   const [samplesM, setSamplesM] = useState(0);
 
@@ -375,68 +377,17 @@ export default function Attractors() {
       <RoomSlot slot="hint">{collapsed ? t(L.collapsed) : t(L.hint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    applyPreset(p);
-                    setMenu(false);
-                  }}
-                >
-                  {t(p.name)}
-                  <small>{t(p.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
         <button
           type="button"
-          className="hbtn"
-          aria-pressed={look === 'ink'}
-          onClick={() => setLook(look === 'charcoal' ? 'ink' : 'charcoal')}
+          className="hbtn hbtn--primary"
+          onClick={() => {
+            const idx = PRESETS.findIndex((p) => p.family === family && Math.abs(p.a - a) < 0.02 && Math.abs(p.b - b) < 0.02);
+            applyPreset(PRESETS[(idx + 1) % PRESETS.length]);
+          }}
         >
-          {t(look === 'charcoal' ? L.lookInk : L.lookCharcoal)}
-        </button>
-        {collapsed ? (
-          <button type="button" className="hbtn" onClick={() => applyPreset(familyPresets[0] ?? PRESETS[0])}>
-            {t(L.restorePreset)}
-          </button>
-        ) : null}
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+          {t(L.nextPreset)}
         </button>
       </div>
-
-      <StageWidget title={t(L.xyPad)} caption={t(L.padCaption)}>
-        <XYPad
-          a={a}
-          b={b}
-          spots={familyPresets.map((p) => ({ id: p.id, a: p.a, b: p.b, name: t(p.name), preset: p }))}
-          label={t(L.xyPad)}
-          onChange={(na, nb) => {
-            setA(na);
-            setB(nb);
-          }}
-          onSelectSpot={(p) => applyPreset(p)}
-        />
-        <div className="stage-chip-row">
-          <button type="button" className="stage-chip" aria-pressed={family === 'clifford'} onClick={() => switchFamily('clifford')}>
-            {t(L.clifford)}
-          </button>
-          <button type="button" className="stage-chip" aria-pressed={family === 'dejong'} onClick={() => switchFamily('dejong')}>
-            {t(L.dejong)}
-          </button>
-        </div>
-      </StageWidget>
 
       <RoomSlot slot="understand">
         <p className="panel__status">
@@ -445,9 +396,57 @@ export default function Attractors() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.groupExplore)}>
-          <Toggle label={t(L.fadingTrails)} checked={fading} onChange={setFading} />
-        </Group>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'map', label: t(L.tabMap) },
+            { id: 'view', label: t(L.tabView) },
+          ]}
+        />
+        {dockTab === 'map' ? (
+          <Group title={t(L.xyPad)}>
+            <XYPad
+              a={a}
+              b={b}
+              spots={familyPresets.map((p) => ({ id: p.id, a: p.a, b: p.b, name: t(p.name), preset: p }))}
+              label={t(L.xyPad)}
+              onChange={(na, nb) => {
+                setA(na);
+                setB(nb);
+              }}
+              onSelectSpot={(p) => applyPreset(p)}
+            />
+            <p className="dock-section__caption">{t(L.padCaption)}</p>
+            <div className="stage-chip-row">
+              <button type="button" className="stage-chip" aria-pressed={family === 'clifford'} onClick={() => switchFamily('clifford')}>
+                {t(L.clifford)}
+              </button>
+              <button type="button" className="stage-chip" aria-pressed={family === 'dejong'} onClick={() => switchFamily('dejong')}>
+                {t(L.dejong)}
+              </button>
+            </div>
+            {collapsed ? (
+              <div className="stage-chip-row">
+                <button type="button" className="stage-chip" onClick={() => applyPreset(familyPresets[0] ?? PRESETS[0])}>
+                  {t(L.restorePreset)}
+                </button>
+              </div>
+            ) : null}
+          </Group>
+        ) : (
+          <Group title={t(L.groupExplore)}>
+            <div className="stage-chip-row">
+              <button type="button" className="stage-chip" aria-pressed={look === 'charcoal'} onClick={() => setLook('charcoal')}>
+                {t(L.lookCharcoal)}
+              </button>
+              <button type="button" className="stage-chip" aria-pressed={look === 'ink'} onClick={() => setLook('ink')}>
+                {t(L.lookInk)}
+              </button>
+            </div>
+            <Toggle label={t(L.fadingTrails)} checked={fading} onChange={setFading} />
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

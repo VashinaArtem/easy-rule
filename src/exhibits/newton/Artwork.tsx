@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { RoomSlot, useRoom } from '../../app/room';
+import { RoomSlot } from '../../app/room';
 import { createFullscreenTriangle, createProgram, FULLSCREEN_VS, fitCanvas, flattenColors, getGL2, hexToRgb, ScaledTarget, type Program } from '../../gl/gl';
 import { planeToScreen, screenToPlane, type PlaneView } from '../../gl/view';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { numberCodec, useUrlState, type Codec } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { ActionButton, ArtworkError, Group, Slider } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -74,7 +73,6 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
   void reducedMotion;
   const lang = useLang();
   const t = useT();
-  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handlesRef = useRef<HTMLDivElement>(null);
   const gl = useRef<{ gl: WebGL2RenderingContext; prog: Program; vao: WebGLVertexArrayObject; target: ScaledTarget } | null>(null);
@@ -284,15 +282,6 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
         <button type="button" className="hbtn hbtn--primary" disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
           {t(L.addRoot)}
         </button>
-        <button type="button" className="hbtn" disabled={roots.length <= 2} onClick={() => removeRoot()}>
-          {t(L.removeRoot)}
-        </button>
-        <button type="button" className="hbtn" onClick={symmetric}>
-          {t(L.symmetric)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
 
       <RoomSlot slot="understand">
@@ -306,6 +295,19 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.rootsTitle)}>
+          <div className="stage-chip-row">
+            <button type="button" className="stage-chip" disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
+              {t(L.addRoot)}
+            </button>
+            <button type="button" className="stage-chip" disabled={roots.length <= 2} onClick={() => removeRoot()}>
+              {t(L.removeRoot)}
+            </button>
+            <button type="button" className="stage-chip" onClick={symmetric}>
+              {t(L.symmetric)}
+            </button>
+          </div>
+        </Group>
         <Group title={t(L.methodTitle)}>
           <Slider label={t(L.stepLabel)} value={a} min={0.2} max={1.95} step={0.01} onChange={setA} format={fmtA} hint={t(L.stepHint)} />
           <div className="actions">

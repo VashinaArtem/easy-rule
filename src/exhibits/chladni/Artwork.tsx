@@ -5,8 +5,8 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { boolCodec, enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, tr, useLang, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
 import { dbToGain, FREQ_TAU, smooth, ToneEngine } from './audio';
@@ -77,6 +77,8 @@ const L = {
     en: 'Above 2.6 kHz a pure tone is piercing: volume drops by 12 dB automatically.',
   },
   playSettled: { ru: 'Воспроизвести', en: 'Play' },
+  tabPlate: { ru: 'Пластина', en: 'Plate' },
+  tabSound: { ru: 'Звук', en: 'Sound' },
   cents: { ru: 'ц', en: '¢' },
 } satisfies Record<string, Localized>;
 
@@ -121,7 +123,7 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
   const [volumeDb, setVolumeDb] = useState(-24);
   const [paused, setPaused] = useState(reducedMotion);
   const [showVib, setShowVib] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [dockTab, setDockTab] = useState<'plate' | 'sound'>('plate');
   const [touched, setTouched] = useState(false);
   const [studFocus, setStudFocus] = useState(false);
   const [modes, setModes] = useState<{ m: number; n: number; share: number }[]>([]);
@@ -354,7 +356,6 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
       setDf(p.second.df);
       setLevel2(p.second.level);
     }
-    setMenu(false);
     setTouched(true);
   };
 
@@ -418,43 +419,8 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{touched ? (sound ? null : t(L.hintSound)) : t(L.hint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        {paused && reducedMotion && !touched ? (
-          <button type="button" className="hbtn" onClick={() => setPaused(false)}>
-            {t(L.playSettled)}
-          </button>
-        ) : null}
         <button type="button" className="hbtn hbtn--primary" aria-pressed={sound} onClick={toggleSound}>
           {t(sound ? L.soundOff : L.soundOn)}
-        </button>
-        {sound ? (
-          <label className="chladni__volume">
-            <span className="visually-hidden">{t(L.volume)}</span>
-            <input type="range" min={-48} max={-6} step={1} value={volumeDb} onChange={(e) => setVolumeDb(Number(e.target.value))} />
-          </label>
-        ) : null}
-        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-          {t(paused ? L.play : L.pause)}
-        </button>
-        <button type="button" className="hbtn" onClick={() => sim.current?.scatter((Math.random() * 2 ** 31) | 0)}>
-          {t(L.scatter)}
-        </button>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu" onKeyDown={(e) => e.key === 'Escape' && setMenu(false)}>
-              {presets.map((p) => (
-                <button key={p.id} type="button" role="menuitem" aria-current={activePreset?.id === p.id} onClick={() => applyPreset(p.id)}>
-                  {t(p.name)}
-                  <small>{t(p.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button type="button" className="hbtn" aria-expanded={!!room.sheet} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
         </button>
       </div>
 
@@ -493,36 +459,75 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.force)}>
-          <Toggle label={t(L.showVib)} checked={showVib} onChange={setShowVib} />
-          {showVib ? <p className="slider__hint">{t(L.slowed).replace('{n}', formatNumber(slowdown, 0, lang))}</p> : null}
-          <Slider label={t(L.force)} value={force} min={FORCE_RANGE[0]} max={FORCE_RANGE[1]} step={0.05} onChange={setForce} format={(v) => `${formatNumber(v, 2, lang)} N`} hint={t(L.forceHint)} />
-          <Slider label={t(L.damping)} value={zeta} min={ZETA_RANGE[0]} max={ZETA_RANGE[1]} step={0.001} onChange={setZeta} format={(v) => formatNumber(v, 3, lang)} />
-        </Group>
-        <Group title={t(L.second)}>
-          <Toggle label={t(L.second)} checked={second} onChange={setSecond} />
-          {second ? (
-            <>
-              <Slider label={t(L.secondOffset)} value={df} min={-20} max={20} step={0.1} onChange={setDf} format={(v) => `${formatNumber(v, 1, lang)} ${t(L.hz)}`} />
-              <Slider label={t(L.secondLevel)} value={level2} min={0} max={1} step={0.05} onChange={setLevel2} format={(v) => `${Math.round(v * 100)}%`} />
-            </>
-          ) : null}
-        </Group>
-        <Group title={t(L.volume)}>
-          <Slider label={t(L.volume)} value={volumeDb} min={-48} max={-6} step={1} onChange={setVolumeDb} format={(v) => `${v} dB`} />
-          <Toggle
-            label={t(L.fullRange)}
-            checked={fullRange}
-            onChange={(v) => {
-              setFullRange(v);
-              if (!v && f > F_BASE_MAX) setF(F_BASE_MAX);
-            }}
-          />
-          <p className="slider__hint">{t(L.fullRangeHint)}</p>
-        </Group>
-        <p className="slider__hint">
-          {t(L.source)}: x = {formatNumber(sx, 2, lang)}, y = {formatNumber(sy, 2, lang)}
-        </p>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'plate', label: t(L.tabPlate) },
+            { id: 'sound', label: t(L.tabSound) },
+          ]}
+        />
+        {dockTab === 'plate' ? (
+          <>
+            <Group title={t(L.presets)}>
+              <div className="mode-list" role="group" aria-label={t(L.presets)}>
+                {presets.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="mode-card"
+                    aria-pressed={activePreset?.id === p.id}
+                    onClick={() => applyPreset(p.id)}
+                  >
+                    <span className="mode-card__title">{t(p.name)}</span>
+                    <span className="mode-card__note">{t(p.note)}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="stage-chip-row">
+                <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+                  {t(paused ? L.play : L.pause)}
+                </button>
+                <button type="button" className="stage-chip" onClick={() => sim.current?.scatter((Math.random() * 2 ** 31) | 0)}>
+                  {t(L.scatter)}
+                </button>
+              </div>
+            </Group>
+            <Group title={t(L.force)}>
+              <Toggle label={t(L.showVib)} checked={showVib} onChange={setShowVib} />
+              {showVib ? <p className="slider__hint">{t(L.slowed).replace('{n}', formatNumber(slowdown, 0, lang))}</p> : null}
+              <Slider label={t(L.force)} value={force} min={FORCE_RANGE[0]} max={FORCE_RANGE[1]} step={0.05} onChange={setForce} format={(v) => `${formatNumber(v, 2, lang)} N`} hint={t(L.forceHint)} />
+              <Slider label={t(L.damping)} value={zeta} min={ZETA_RANGE[0]} max={ZETA_RANGE[1]} step={0.001} onChange={setZeta} format={(v) => formatNumber(v, 3, lang)} />
+              <p className="slider__hint">
+                {t(L.source)}: x = {formatNumber(sx, 2, lang)}, y = {formatNumber(sy, 2, lang)}
+              </p>
+            </Group>
+          </>
+        ) : (
+          <>
+            <Group title={t(L.volume)}>
+              <Slider label={t(L.volume)} value={volumeDb} min={-48} max={-6} step={1} onChange={setVolumeDb} format={(v) => `${v} dB`} />
+              <Toggle
+                label={t(L.fullRange)}
+                checked={fullRange}
+                onChange={(v) => {
+                  setFullRange(v);
+                  if (!v && f > F_BASE_MAX) setF(F_BASE_MAX);
+                }}
+              />
+              <p className="slider__hint">{t(L.fullRangeHint)}</p>
+            </Group>
+            <Group title={t(L.second)}>
+              <Toggle label={t(L.second)} checked={second} onChange={setSecond} />
+              {second ? (
+                <>
+                  <Slider label={t(L.secondOffset)} value={df} min={-20} max={20} step={0.1} onChange={setDf} format={(v) => `${formatNumber(v, 1, lang)} ${t(L.hz)}`} />
+                  <Slider label={t(L.secondLevel)} value={level2} min={0} max={1} step={0.05} onChange={setLevel2} format={(v) => `${Math.round(v * 100)}%`} />
+                </>
+              ) : null}
+            </Group>
+          </>
+        )}
       </RoomSlot>
     </div>
   );

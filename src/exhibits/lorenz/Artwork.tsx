@@ -6,7 +6,6 @@ import { lookAt, multiply, orbitEye, perspective, type Mat4 } from '../../gl/mat
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Lang, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -185,6 +184,7 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
   const restart = () => {
     const r = renderer.current;
     if (!r) return;
+    setPaused(false);
     const s = seed(mode);
     state.current = s;
     r.reset(s, N, T);
@@ -311,15 +311,6 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
         <button type="button" className="hbtn hbtn--primary" aria-pressed={mode === 'butterfly'} onClick={() => setMode(mode === 'butterfly' ? 'cloud' : 'butterfly')}>
           {t(L.butterflies)}
         </button>
-        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-          {t(paused ? L.resume : L.pause)}
-        </button>
-        <button type="button" className="hbtn" onClick={restart}>
-          {t(L.restart)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
 
       <RoomSlot slot="understand">
@@ -334,6 +325,18 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.motion)}>
+          <div className="stage-chip-row">
+            <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {t(paused ? L.resume : L.pause)}
+            </button>
+            <button type="button" className="stage-chip" onClick={restart}>
+              {t(L.restart)}
+            </button>
+          </div>
+          <Slider label={t(L.speed)} value={speed} min={1} max={8} step={1} onChange={setSpeed} />
+          <Toggle label={t(L.spin)} checked={spin} onChange={setSpin} />
+        </Group>
         <Group title={t(L.rule)}>
           <Toggle label={t(L.fixed)} checked={showFixed} onChange={setShowFixed} />
           <Slider label="σ (sigma)" value={sigma} min={1} max={30} step={0.1} onChange={setSigma} format={fmt2} />
@@ -350,10 +353,6 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
               {t(L.classic)}
             </ActionButton>
           </div>
-        </Group>
-        <Group title={t(L.motion)}>
-          <Slider label={t(L.speed)} value={speed} min={1} max={8} step={1} onChange={setSpeed} />
-          <Toggle label={t(L.spin)} checked={spin} onChange={setSpin} />
         </Group>
       </RoomSlot>
     </div>

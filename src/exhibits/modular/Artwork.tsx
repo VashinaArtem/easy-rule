@@ -5,7 +5,6 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { intCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -56,7 +55,6 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
   const [n, setN] = useUrlState('n', 300, nCodec);
   const [playing, setPlaying] = useState(false);
   const [showEnvelope, setShowEnvelope] = useState(true);
-  const [menu, setMenu] = useState(false);
   const live = useRef({ k, n, playing, showEnvelope, sheet: room.sheet });
   const kAnim = useRef(k);
   const lastSync = useRef(0);
@@ -67,15 +65,6 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
     if (!playing) kAnim.current = k;
     dirty.current = true;
   }, [k, n, playing, showEnvelope, room.sheet]);
-
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
-    };
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [menu]);
 
   // Direct horizontal drag across the circle smoothly scrubs multiplier k
   useEffect(() => {
@@ -186,35 +175,8 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{envelopeDesc}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.curves)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.curves)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {famous.map((f) => (
-                <button
-                  key={f.k}
-                  type="button"
-                  role="menuitem"
-                  aria-current={nearFamous === f.k || undefined}
-                  onClick={() => {
-                    setPlaying(false);
-                    setK(f.k);
-                    setMenu(false);
-                  }}
-                >
-                  k = {f.k} — {t(f.name)}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
           {t(playing ? L.stop : L.play)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
         </button>
       </div>
 
@@ -226,6 +188,24 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.curves)}>
+          <div className="stage-chip-row" role="group" aria-label={t(L.curves)}>
+            {famous.map((f) => (
+              <button
+                key={f.k}
+                type="button"
+                className="stage-chip"
+                aria-pressed={nearFamous === f.k}
+                onClick={() => {
+                  setPlaying(false);
+                  setK(f.k);
+                }}
+              >
+                k = {f.k} · {t(f.name)}
+              </button>
+            ))}
+          </div>
+        </Group>
         <Group title={t(L.rule)}>
           <Toggle label={t(L.showEnvelope)} checked={showEnvelope} onChange={setShowEnvelope} />
           <Slider

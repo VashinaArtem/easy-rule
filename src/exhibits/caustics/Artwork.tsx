@@ -3,10 +3,9 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { boolCodec, enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { StageWidget } from '../../ui/StageWidget';
-import { ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
+import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
+import { DockTabs } from '../../ui/DockTabs';
 import { CausticsSimulation, type CausticsPresetId } from './simulation';
 
 interface CausticsPreset {
@@ -51,8 +50,9 @@ const depthCodec = numberCodec(0.25, 2.0, 2);
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
   twoDrops: { ru: 'Две капли', en: 'Two drops' },
+  tabScene: { ru: 'Сцена', en: 'Scene' },
+  tabSun: { ru: 'Солнце', en: 'Sun' },
   sunWidgetTitle: { ru: 'Солнце и вода', en: 'Sunlight & water' },
-  sunChip: { ru: 'Солнце', en: 'Sunlight' },
   depthLabel: { ru: 'глубина H', en: 'depth H' },
   sunAngle: { ru: 'Направление солнца', en: 'Sun direction' },
   sunTilt: { ru: 'Наклон лучей', en: 'Sun tilt' },
@@ -87,7 +87,7 @@ export default function CausticsExhibit() {
   const [dispersion, setDispersion] = useUrlState('disp', true, boolCodec);
   const [sunAz, setSunAz] = useState(preset.sunAz);
   const [sunTilt, setSunTilt] = useState(preset.sunTilt);
-  const [menu, setMenu] = useState(false);
+  const [dockTab, setDockTab] = useState<'scene' | 'sun'>('scene');
   const [glError, setGlError] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -306,64 +306,11 @@ export default function CausticsExhibit() {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
-      <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset.id === pr.id || undefined}
-                  onClick={() => {
-                    setPresetId(pr.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(pr.name)}
-                  <small>{t(pr.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+      <div className="console" role="toolbar" aria-label={t(L.twoDrops)}>
         <button type="button" className="hbtn hbtn--primary" onClick={triggerTwoDrops}>
           {t(L.twoDrops)}
         </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
-
-      <StageWidget title={t(L.sunWidgetTitle)}>
-        <Slider
-          label={t(L.sunAngle)}
-          value={sunAz}
-          min={0}
-          max={Math.PI * 2}
-          step={0.05}
-          onChange={setSunAz}
-          format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
-        />
-        <Slider
-          label={t(L.sunTilt)}
-          value={sunTilt}
-          min={0}
-          max={0.55}
-          step={0.02}
-          onChange={setSunTilt}
-          format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
-        />
-        <div className="stage-chip-row">
-          <button type="button" className="stage-chip" onClick={() => simRef.current?.clear()}>
-            {t(L.stillBtn)}
-          </button>
-        </div>
-      </StageWidget>
 
       <RoomSlot slot="understand">
         <p className="panel__status">
@@ -372,9 +319,57 @@ export default function CausticsExhibit() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.groupExplore)}>
-          <Toggle label={t(L.dispersionLabel)} checked={dispersion} onChange={setDispersion} />
-        </Group>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'scene', label: t(L.tabScene) },
+            { id: 'sun', label: t(L.tabSun) },
+          ]}
+        />
+        {dockTab === 'scene' ? (
+          <Group title={t(L.presets)}>
+            <div className="mode-list">
+              {PRESETS.map((pr) => (
+                <button
+                  key={pr.id}
+                  type="button"
+                  className="mode-card"
+                  aria-pressed={preset.id === pr.id}
+                  onClick={() => setPresetId(pr.id)}
+                >
+                  <span className="mode-card__title">{t(pr.name)}</span>
+                  <span className="mode-card__note">{t(pr.note)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="actions">
+              <ActionButton onClick={() => simRef.current?.clear()}>{t(L.stillBtn)}</ActionButton>
+            </div>
+          </Group>
+        ) : (
+          <Group title={t(L.sunWidgetTitle)}>
+            <Slider
+              label={t(L.sunAngle)}
+              value={sunAz}
+              min={0}
+              max={Math.PI * 2}
+              step={0.05}
+              onChange={setSunAz}
+              format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
+            />
+            <Slider
+              label={t(L.sunTilt)}
+              value={sunTilt}
+              min={0}
+              max={0.55}
+              step={0.02}
+              onChange={setSunTilt}
+              format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
+            />
+            <Toggle label={t(L.dispersionLabel)} checked={dispersion} onChange={setDispersion} />
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

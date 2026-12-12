@@ -4,7 +4,6 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider, Toggle } from '../../ui/controls';
 import {
@@ -118,6 +117,7 @@ export default function DifferentialGrowth() {
   };
 
   const resetSim = (kind: 'circle' | 'oval' | 'clover' = shape, withWarmup = true) => {
+    setPaused(false);
     if (withWarmup) {
       const { state, rings } = warmStart(kind, paramsRef.current);
       simRef.current = { state, rings, nextRing: state.time + RING_INTERVAL };
@@ -303,12 +303,6 @@ export default function DifferentialGrowth() {
         <button type="button" className="hbtn hbtn--primary" onClick={() => resetSim(shape, false)}>
           {t(L.restart)}
         </button>
-        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-          {t(paused ? L.resume : L.pause)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
 
       <RoomSlot slot="understand">
@@ -319,6 +313,11 @@ export default function DifferentialGrowth() {
 
       <RoomSlot slot="explore">
         <Group title={t(L.groupExplore)}>
+          <div className="stage-chip-row">
+            <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {t(paused ? L.resume : L.pause)}
+            </button>
+          </div>
           <div className="stage-chip-row" role="group" aria-label={t(L.seedShape)}>
             {(['circle', 'oval', 'clover'] as const).map((s) => (
               <button

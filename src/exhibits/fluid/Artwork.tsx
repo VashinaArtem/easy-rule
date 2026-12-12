@@ -3,10 +3,9 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { StageWidget } from '../../ui/StageWidget';
 import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
+import { DockTabs } from '../../ui/DockTabs';
 import { EBRU_PIGMENTS } from './math';
 import { FluidSimulation, type FluidLook, type FluidPresetId } from './simulation';
 
@@ -49,9 +48,9 @@ const viscCodec = numberCodec(0.0001, 0.01, 4);
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
   comb: { ru: 'Гребень', en: 'Comb' },
-  pullPrintShort: { ru: 'Оттиск', en: 'Save PNG' },
+  tabPaint: { ru: 'Краска', en: 'Paint' },
+  tabTools: { ru: 'Инструменты', en: 'Tools' },
   paletteTitle: { ru: 'Палитра и вода', en: 'Pigments & basin' },
-  paletteChip: { ru: 'Цвета', en: 'Colors' },
   lookLabel: { ru: 'Материал', en: 'Medium' },
   lookEbru: { ru: 'Эбру', en: 'Ebru' },
   lookInk: { ru: 'Вода', en: 'Deep water' },
@@ -96,7 +95,7 @@ export default function FluidExhibit() {
   const [pigmentIdx, setPigmentIdx] = useState(0);
   const [brushRadius, setBrushRadius] = useState(0.032);
   const [fadeOn, setFadeOn] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [dockTab, setDockTab] = useState<'paint' | 'tools'>('paint');
   const [glError, setGlError] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -378,31 +377,7 @@ export default function FluidExhibit() {
 
       <RoomSlot slot="hint">{t(combMode ? L.hintComb : L.hintBrush)}</RoomSlot>
 
-      <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset.id === pr.id || undefined}
-                  onClick={() => {
-                    setPresetId(pr.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(pr.name)}
-                  <small>{t(pr.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+      <div className="console" role="toolbar" aria-label={t(L.comb)}>
         <button
           type="button"
           className="hbtn hbtn--primary"
@@ -411,41 +386,7 @@ export default function FluidExhibit() {
         >
           {t(L.comb)}
         </button>
-        <button type="button" className="hbtn" onClick={pullPrintPng}>
-          {t(L.pullPrintShort)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
-
-      <StageWidget title={t(L.paletteTitle)}>
-        <div className="swatch-row" role="group" aria-label={t(L.pigmentLabel)}>
-          {EBRU_PIGMENTS.map((p, idx) => (
-            <button
-              key={p.id}
-              type="button"
-              className="swatch"
-              style={{ background: p.hex }}
-              aria-label={t(p.name)}
-              title={t(p.name)}
-              aria-pressed={pigmentIdx === idx}
-              onClick={() => setPigmentIdx(idx)}
-            />
-          ))}
-        </div>
-        <div className="stage-chip-row">
-          <button type="button" className="stage-chip" aria-pressed={look === 'ebru'} onClick={() => setLook('ebru')}>
-            {t(L.lookEbru)}
-          </button>
-          <button type="button" className="stage-chip" aria-pressed={look === 'ink'} onClick={() => setLook('ink')}>
-            {t(L.lookInk)}
-          </button>
-          <button type="button" className="stage-chip" onClick={() => simRef.current?.clear()}>
-            {t(L.clear)}
-          </button>
-        </div>
-      </StageWidget>
 
       <RoomSlot slot="understand">
         <p className="panel__status">
@@ -454,22 +395,71 @@ export default function FluidExhibit() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.groupTools)}>
-          <Slider
-            label={t(L.brushSize)}
-            value={brushRadius}
-            min={0.012}
-            max={0.07}
-            step={0.002}
-            onChange={setBrushRadius}
-            format={(v) => `${Math.round(v * 1000)}`}
-          />
-          <Toggle label={t(L.fadeLabel)} checked={fadeOn} onChange={setFadeOn} />
-          <div className="control-row">
-            <ActionButton onClick={pullPrintPng}>{t(L.pullPrint)}</ActionButton>
-            <ActionButton onClick={() => simRef.current?.clear()}>{t(L.clear)}</ActionButton>
-          </div>
-        </Group>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'paint', label: t(L.tabPaint) },
+            { id: 'tools', label: t(L.tabTools) },
+          ]}
+        />
+        {dockTab === 'paint' ? (
+          <Group title={t(L.paletteTitle)}>
+            <div className="mode-list">
+              {PRESETS.map((pr) => (
+                <button
+                  key={pr.id}
+                  type="button"
+                  className="mode-card"
+                  aria-pressed={preset.id === pr.id}
+                  onClick={() => setPresetId(pr.id)}
+                >
+                  <span className="mode-card__title">{t(pr.name)}</span>
+                  <span className="mode-card__note">{t(pr.note)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="swatch-row" role="group" aria-label={t(L.pigmentLabel)}>
+              {EBRU_PIGMENTS.map((p, idx) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="swatch"
+                  style={{ background: p.hex }}
+                  aria-label={t(p.name)}
+                  title={t(p.name)}
+                  aria-pressed={pigmentIdx === idx}
+                  onClick={() => setPigmentIdx(idx)}
+                />
+              ))}
+            </div>
+            <div className="stage-chip-row" role="group" aria-label={t(L.lookLabel)}>
+              <button type="button" className="stage-chip" aria-pressed={look === 'ebru'} onClick={() => setLook('ebru')}>
+                {t(L.lookEbru)}
+              </button>
+              <button type="button" className="stage-chip" aria-pressed={look === 'ink'} onClick={() => setLook('ink')}>
+                {t(L.lookInk)}
+              </button>
+            </div>
+          </Group>
+        ) : (
+          <Group title={t(L.groupTools)}>
+            <Slider
+              label={t(L.brushSize)}
+              value={brushRadius}
+              min={0.012}
+              max={0.07}
+              step={0.002}
+              onChange={setBrushRadius}
+              format={(v) => `${Math.round(v * 1000)}`}
+            />
+            <Toggle label={t(L.fadeLabel)} checked={fadeOn} onChange={setFadeOn} />
+            <div className="actions">
+              <ActionButton onClick={pullPrintPng}>{t(L.pullPrint)}</ActionButton>
+              <ActionButton onClick={() => simRef.current?.clear()}>{t(L.clear)}</ActionButton>
+            </div>
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

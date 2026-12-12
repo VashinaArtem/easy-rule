@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RoomSlot, useRoom } from '../../app/room';
+import { RoomSlot } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import type { PlaneView } from '../../gl/view';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { enumCodec, numberCodec, useUrlState, type Codec } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { ActionButton, ArtworkError, Choice, Group, Slider } from '../../ui/controls';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { StageWidget } from '../../ui/StageWidget';
 import type { ArtworkProps } from '../types';
 import { autoIterations, mandelbrot } from '../escape-time/math';
 import { formatComplex, formatZoom } from '../escape-time/format';
@@ -51,6 +50,8 @@ const L: Record<string, Localized> = {
   dustShort: { ru: 'Снаружи · пыль', en: 'Outside · dust' },
   walk: { ru: 'Авто-прогулка', en: 'Auto-walk' },
   walkAnim: { ru: 'Авто-прогулка (анимация)', en: 'Auto-walk (animation)' },
+  tabMap: { ru: 'Карта и узоры', en: 'Map & presets' },
+  tabView: { ru: 'Вид', en: 'Appearance' },
   patterns: { ru: 'Узоры', en: 'Patterns' },
   mapTitle: { ru: 'Карта Мандельброта (c)', en: 'Mandelbrot map (c)' },
   mapChip: { ru: 'Карта c', en: 'Map c' },
@@ -68,7 +69,6 @@ const L: Record<string, Localized> = {
 export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
   const lang = useLang();
   const t = useT();
-  const room = useRoom();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<EscapeTimeRenderer | null>(null);
   const view = useRef<PlaneView>({ ...HOME });
@@ -80,7 +80,7 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
   const [detail, setDetail] = useUrlState('detail', 1, detailCodec);
   const [walking, setWalking] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [menu, setMenu] = useState(false);
+  const [dockTab, setDockTab] = useState<'map' | 'view'>('map');
   const walk = useRef({ theta: 0, lastSync: 0 });
   const cRef = useRef(c);
   const palette = getPalette(paletteId);
@@ -101,15 +101,6 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
     cRef.current = c;
     dirty.current = true;
   }, [c, paletteId, detail]);
-
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
-    };
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [menu]);
 
   usePanZoom(canvasRef, view, {
     minScale: FLOAT_LIMIT,
@@ -219,37 +210,7 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
         <button type="button" className="hbtn hbtn--primary" aria-pressed={walking} onClick={() => startWalk(!walking)}>
           {t(reducedMotion ? L.walkAnim : L.walk)}
         </button>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.patterns)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {juliaPresets.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset === p.id || undefined}
-                  onClick={() => {
-                    pick(p.c);
-                    setMenu(false);
-                  }}
-                >
-                  {t(p.name)}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
-        </button>
       </div>
-
-      <StageWidget title={t(L.mapTitle)} caption={t(connected ? L.connectedShort : L.dustShort)}>
-        <MiniFractal kind="mandelbrot" view={MAP} palette={palette} label={t(L.mapAria)} onPick={pick} marker={c} />
-      </StageWidget>
 
       <RoomSlot slot="understand">
         <div className="panel__status">
@@ -264,13 +225,41 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.color)}>
-          <Choice label={t(L.palette)} value={paletteId} onChange={setPaletteId} columns={2} options={hallPalettes.map((p) => ({ value: p.id, label: t(p.name) }))} />
-          <Slider label={t(L.detail)} value={detail} min={0.5} max={4} step={0.25} onChange={setDetail} format={(v) => `×${v}`} />
-          <div className="actions">
-            <ActionButton onClick={resetView}>{t(L.resetView)}</ActionButton>
-          </div>
-        </Group>
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'map', label: t(L.tabMap) },
+            { id: 'view', label: t(L.tabView) },
+          ]}
+        />
+        {dockTab === 'map' ? (
+          <Group title={t(L.mapTitle)}>
+            <MiniFractal kind="mandelbrot" view={MAP} palette={palette} label={t(L.mapAria)} onPick={pick} marker={c} />
+            <p className="dock-section__caption">{t(connected ? L.connectedShort : L.dustShort)}</p>
+            <div className="stage-chip-row" role="group" aria-label={t(L.patterns)}>
+              {juliaPresets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="stage-chip"
+                  aria-pressed={preset === p.id}
+                  onClick={() => pick(p.c)}
+                >
+                  {t(p.name)}
+                </button>
+              ))}
+            </div>
+          </Group>
+        ) : (
+          <Group title={t(L.color)}>
+            <Choice label={t(L.palette)} value={paletteId} onChange={setPaletteId} columns={2} options={hallPalettes.map((p) => ({ value: p.id, label: t(p.name) }))} />
+            <Slider label={t(L.detail)} value={detail} min={0.5} max={4} step={0.25} onChange={setDetail} format={(v) => `×${v}`} />
+            <div className="actions">
+              <ActionButton onClick={resetView}>{t(L.resetView)}</ActionButton>
+            </div>
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );

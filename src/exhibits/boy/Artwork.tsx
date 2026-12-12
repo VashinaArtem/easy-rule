@@ -4,7 +4,6 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { boolCodec, enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider, Toggle } from '../../ui/controls';
 import type { ArtworkProps } from '../types';
@@ -57,6 +56,7 @@ const widthCodec = numberCodec(0.18, 1.0, 2);
 
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
+  nextPreset: { ru: 'Следующий вид →', en: 'Next view →' },
   walk: { ru: 'Пустить стрелку', en: 'Walk normal' },
   stop: { ru: 'Пауза стрелки', en: 'Pause arrow' },
   translucentBtn: { ru: 'Прозрачность', en: 'Translucent' },
@@ -152,7 +152,6 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
   const [walking, setWalking] = useState(!reducedMotion);
   const [loopUi, setLoopUi] = useState(0.18);
   const [phase, setPhase] = useState<0 | 1 | 2 | 3>(0);
-  const [menu, setMenu] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef({ yaw: preset.yaw, pitch: preset.pitch });
@@ -491,51 +490,20 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
         </span>
       </RoomSlot>
 
-      <RoomSlot slot="hint">{walking ? loopStatus : t(L.hint)}</RoomSlot>
+      <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
+
+      <RoomSlot slot="caption">{loopStatus}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.presets)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {PRESETS.map((pr) => (
-                <button
-                  key={pr.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={preset.id === pr.id || undefined}
-                  onClick={() => {
-                    setPresetId(pr.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(pr.name)}
-                  <small>{t(pr.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          className="hbtn"
-          aria-pressed={translucent}
-          onClick={() => setTranslucent(!translucent)}
-        >
-          {t(L.translucentBtn)}
-        </button>
         <button
           type="button"
           className="hbtn hbtn--primary"
-          aria-pressed={walking}
-          onClick={() => setWalking((w) => !w)}
+          onClick={() => {
+            const idx = PRESETS.findIndex((p) => p.id === preset.id);
+            setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
+          }}
         >
-          {t(walking ? L.stop : L.walk)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+          {t(L.nextPreset)}
         </button>
       </div>
 
@@ -544,6 +512,27 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.presets)}>
+          <div className="stage-chip-row">
+            <button type="button" className="stage-chip" aria-pressed={!walking} onClick={() => setWalking((w) => !w)}>
+              {t(walking ? L.stop : L.walk)}
+            </button>
+          </div>
+          <div className="mode-list" role="group" aria-label={t(L.presets)}>
+            {PRESETS.map((pr) => (
+              <button
+                key={pr.id}
+                type="button"
+                className="mode-card"
+                aria-pressed={preset.id === pr.id}
+                onClick={() => setPresetId(pr.id)}
+              >
+                <span className="mode-card__title">{t(pr.name)}</span>
+                <span className="mode-card__note">{t(pr.note)}</span>
+              </button>
+            ))}
+          </div>
+        </Group>
         <Group title={t(L.groupExplore)}>
           <Toggle
             label={t(L.translucentLabel)}

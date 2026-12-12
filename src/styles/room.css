@@ -810,7 +810,7 @@ html[data-theme='night'] body {
   z-index: 15;
   left: var(--gutter);
   bottom: calc(var(--strip-h, 0px) + 1.25rem + env(safe-area-inset-bottom));
-  max-width: min(32rem, calc(100vw - 2 * var(--gutter)));
+  max-width: min(26rem, calc(42vw - var(--gutter)));
   pointer-events: none;
   text-shadow:
     0 0 18px var(--wall),
@@ -1108,7 +1108,7 @@ html[data-theme='night'] body {
   color: var(--ink-soft);
 }
 
-/* Side sheet: pure About card, strictly ABOVE bottom console (no overlap!) */
+/* Side sheet: pure About card, opens on the LEFT above title & formula (never blocks Controls!) */
 .sheet {
   position: absolute;
   z-index: 25;
@@ -1124,6 +1124,65 @@ html[data-theme='night'] body {
   border: 1px solid var(--line);
   border-radius: 2px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+
+.sheet--left {
+  left: var(--gutter);
+  right: auto;
+  bottom: calc(var(--strip-h, 0px) + 10.2rem + env(safe-area-inset-bottom));
+}
+
+.hlabel__about {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  min-height: 2.1rem;
+  padding: 0 0.72rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--ink);
+  font-size: 0.82rem;
+  line-height: 1;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.hlabel__about:hover {
+  border-color: var(--ui);
+}
+
+.hlabel__about[aria-expanded='true'] {
+  background: var(--ink);
+  color: var(--wall);
+  border-color: var(--ink);
+}
+
+/* Dynamic live caption centered under the sculpture, above bottom chrome */
+.stage-caption {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  bottom: calc(var(--strip-h, 0px) + 8.4rem + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: min(28rem, calc(100vw - 22rem));
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ui) 34%, var(--line));
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--ink);
+  font-size: 0.86rem;
+  line-height: 1.3;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+}
+
+.stage-caption:empty {
+  display: none;
 }
 
 .sheet[hidden] {
@@ -1850,6 +1909,218 @@ html[data-theme='night'] body {
   white-space: nowrap;
 }
 
+.dock-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.dock-tabs__btn {
+  min-height: 1.95rem;
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-radius: 1px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.dock-tabs__btn:hover {
+  color: var(--ink);
+}
+
+.dock-tabs__btn[aria-selected='true'] {
+  background: var(--ink);
+  color: var(--wall);
+}
+
+/* Animated ghost cursor demo shown inside ? Guide overlay */
+.ghost-demo {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  z-index: 41;
+}
+
+.ghost-demo__svg {
+  overflow: visible;
+  filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--ui) 45%, transparent));
+}
+
+.ghost-demo__path {
+  stroke: var(--ui);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 7 7;
+  opacity: 0.85;
+}
+
+.ghost-demo__ring {
+  fill: color-mix(in srgb, var(--ui) 24%, transparent);
+  stroke: var(--ui);
+  stroke-width: 1.8;
+}
+
+.ghost-demo__grab-ring {
+  fill: color-mix(in srgb, var(--ui) 16%, transparent);
+  stroke: var(--ui);
+  stroke-width: 2;
+  animation: ghostGrabPulse 2.4s ease-in-out infinite;
+}
+
+.ghost-demo__target-dot {
+  fill: var(--ui);
+  opacity: 0.65;
+}
+
+.ghost-demo__arrow {
+  fill: var(--ui);
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.ghost-demo__zoom-wave {
+  fill: none;
+  stroke: var(--ui);
+  stroke-width: 2;
+  opacity: 0;
+  transform-origin: 0 0;
+}
+
+.ghost-demo__zoom-wave--1 {
+  animation: ghostZoomWave 2.2s ease-out infinite;
+}
+
+.ghost-demo__zoom-wave--2 {
+  animation: ghostZoomWave 2.2s ease-out 0.65s infinite;
+}
+
+.ghost-demo__cursor--loop {
+  offset-path: path('M -52,0 C -52,-46 10,-62 46,-28 C 76,2 56,56 8,54 C -36,52 -52,32 -52,0 Z');
+  offset-rotate: 0deg;
+  animation: ghostFollow 3.4s ease-in-out infinite;
+}
+
+.ghost-demo__cursor--drag {
+  offset-path: path('M 0,0 Q 48,-36 86,8');
+  offset-rotate: 0deg;
+  animation: ghostFollowReturn 2.4s ease-in-out infinite;
+}
+
+.ghost-demo__cursor--paint {
+  offset-path: path('M -82,22 C -46,-36 -4,38 36,-18 C 58,-46 76,-10 88,8');
+  offset-rotate: 0deg;
+  animation: ghostFollow 2.8s ease-in-out infinite;
+}
+
+.ghost-demo__cursor--orbit {
+  offset-path: path('M -72,10 Q 0,-36 72,10');
+  offset-rotate: 0deg;
+  animation: ghostFollowReturn 2.6s ease-in-out infinite;
+}
+
+.ghost-demo__cursor--scrub {
+  offset-path: path('M -74,0 L 74,0');
+  offset-rotate: 0deg;
+  animation: ghostFollowReturn 2.4s ease-in-out infinite;
+}
+
+.ghost-demo__cursor--zoom {
+  animation: ghostZoomBob 2.2s ease-in-out infinite;
+}
+
+@keyframes ghostFollow {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes ghostFollowReturn {
+  0% {
+    offset-distance: 0%;
+  }
+  50% {
+    offset-distance: 100%;
+  }
+  100% {
+    offset-distance: 0%;
+  }
+}
+
+@keyframes ghostGrabPulse {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.95;
+  }
+}
+
+@keyframes ghostZoomWave {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes ghostZoomBob {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(6px, -6px) scale(0.92);
+  }
+}
+
+.ghost-demo__label {
+  margin-top: -12px;
+  padding: 0.36rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ui) 55%, var(--line));
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  max-width: min(19rem, calc(100vw - 2rem));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
 @media (max-width: 900px), (max-height: 560px) {
   .room__bar {
     gap: 0.25rem;
@@ -1887,14 +2158,98 @@ html[data-theme='night'] body {
   .guide-btn__label {
     display: none;
   }
-  .control-dock {
+
+  /* Clean minimal mobile label: Title + Formula + About button (hide distracting hint text) */
+  .hlabel {
+    bottom: calc(var(--strip-h, 0px) + 4.35rem + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 1.2rem);
+  }
+  .hlabel__hint {
+    display: none;
+  }
+  .hlabel__about {
+    margin-top: 0.38rem;
+    min-height: 1.95rem;
+    font-size: 0.78rem;
+  }
+
+  /* Single primary button bottom-right — clean, never scrolls! */
+  .console {
+    left: auto;
+    right: 0.6rem;
+    bottom: calc(var(--strip-h, 0px) + 0.75rem + env(safe-area-inset-bottom));
+    overflow: visible;
+    max-width: calc(100vw - 1.2rem);
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .hlabel {
+    max-width: calc(100vw - 7.5rem);
+  }
+
+  /* Smart mobile Controls: collapsed chip top-right, expanded compact bottom drawer leaving top 56% for the artwork! */
+  .control-dock[data-open='false'] {
     top: max(3.6rem, calc(env(safe-area-inset-top) + 2.95rem));
     right: 0.6rem;
+    left: auto;
+    bottom: auto;
   }
-  .control-dock__panel {
-    width: min(17.5rem, calc(100vw - 1.2rem));
-    max-height: min(56dvh, calc(100dvh - 11rem));
+  .control-dock[data-open='true'] {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 28;
   }
+  .control-dock[data-open='true'] .control-dock__panel {
+    width: 100%;
+    max-height: 43dvh;
+    border-width: 1px 0 0;
+    border-radius: 10px 10px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.24);
+  }
+  .control-dock[data-open='true'] .mini__canvas {
+    max-height: 124px;
+    aspect-ratio: 16 / 9;
+  }
+  .control-dock[data-open='true'] .fkmap {
+    height: 112px;
+  }
+
+  /* Hide lower chrome cleanly while mobile Controls drawer is expanded */
+  .room[data-dock='open'] .hlabel,
+  .room[data-dock='open'] .console,
+  .room[data-dock='open'] .stage-caption {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sheet--left {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 62dvh;
+    border-width: 1px 0 0;
+    border-radius: 10px 10px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .stage-caption {
+    bottom: calc(var(--strip-h, 0px) + 10.6rem + env(safe-area-inset-bottom));
+    font-size: 0.78rem;
+    padding: 0.34rem 0.72rem;
+  }
+
+  .guide-mobile-stack {
+    top: auto;
+    bottom: max(3.6rem, calc(env(safe-area-inset-bottom) + 3.2rem));
+    max-height: 42dvh;
+  }
+
   .touch-cue {
     top: max(3.6rem, calc(env(safe-area-inset-top) + 2.95rem));
     left: 0.6rem;

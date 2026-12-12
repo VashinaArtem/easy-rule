@@ -4,9 +4,8 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
-import { S } from '../../i18n/strings';
+import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { StageWidget } from '../../ui/StageWidget';
 import { Choice, Group, Slider } from '../../ui/controls';
 import {
   DEFAULT_PARTICLE_PARAMS,
@@ -37,6 +36,9 @@ const L = {
   conwayNote: { ru: 'клеточная сетка B3/S23', en: 'binary B3/S23 grid' },
   particleNote: { ru: '200 самособирающихся частиц', en: '200 self-organizing beads' },
   restore: { ru: 'Вернуть организм', en: 'Restore organism' },
+  nextWorld: { ru: 'Следующий мир →', en: 'Next world →' },
+  tabWorlds: { ru: 'Миры', en: 'Worlds' },
+  tabTools: { ru: 'Инструменты', en: 'Tools' },
   save: { ru: 'Сохранить', en: 'Save' },
   loadSaved: { ru: 'Загрузить', en: 'Load' },
   savedOk: { ru: 'Существо сохранено', en: 'Creature saved' },
@@ -113,6 +115,7 @@ export default function ArtificialLife() {
   const [aliveCount, setAliveCount] = useState(0);
   const [hasSaved, setHasSaved] = useState(false);
   const [saveToast, setSaveToast] = useState(false);
+  const [dockTab, setDockTab] = useState<'worlds' | 'tools'>('worlds');
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const offRef = useRef<HTMLCanvasElement | null>(null);
@@ -482,33 +485,18 @@ export default function ArtificialLife() {
       <RoomSlot slot="hint">{saveToast ? t(L.savedOk) : hintText}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.modes)}>
-        <button type="button" className="hbtn hbtn--primary" onClick={restoreOrganism}>
-          {t(L.restore)}
-        </button>
-        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-          {t(paused ? L.resume : L.pause)}
-        </button>
-        <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(S.aboutBtn)}
+        <button
+          type="button"
+          className="hbtn hbtn--primary"
+          onClick={() => {
+            const order: LifeMode[] = ['lenia', 'conway', 'particle'];
+            setMode(order[(order.indexOf(mode) + 1) % order.length]);
+            setPaused(false);
+          }}
+        >
+          {t(L.nextWorld)}
         </button>
       </div>
-
-      <StageWidget title={t(L.modes)}>
-        <div className="mode-list">
-          {modeList.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="mode-card"
-              aria-pressed={mode === item.id}
-              onClick={() => setMode(item.id)}
-            >
-              <span>{t(item.name)}</span>
-              <small>{t(item.note)}</small>
-            </button>
-          ))}
-        </div>
-      </StageWidget>
 
       <RoomSlot slot="understand">
         <p className="panel__status">
@@ -521,52 +509,92 @@ export default function ArtificialLife() {
       </RoomSlot>
 
       <RoomSlot slot="explore">
-        <Group title={t(L.groupExplore)}>
-          {mode === 'conway' ? (
-            <>
-              <Choice
-                label={t(L.brush)}
-                value={conwayTool}
-                onChange={setConwayTool}
-                options={[
-                  { value: 'brush', label: t(L.brush) },
-                  { value: 'eraser', label: t(L.eraser) },
-                ]}
-              />
-              <Slider
-                label={t(L.speed)}
-                value={conwayFps}
-                min={2}
-                max={30}
-                step={1}
-                onChange={setConwayFps}
-                format={(v) => `${Math.round(v)} /s`}
-              />
-            </>
-          ) : null}
-          <div className="stage-chip-row">
+        <DockTabs
+          value={dockTab}
+          onChange={setDockTab}
+          tabs={[
+            { id: 'worlds', label: t(L.tabWorlds) },
+            { id: 'tools', label: t(L.tabTools) },
+          ]}
+        />
+        {dockTab === 'worlds' ? (
+          <Group title={t(L.modes)}>
+            <div className="mode-list">
+              {modeList.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="mode-card"
+                  aria-pressed={mode === item.id}
+                  onClick={() => setMode(item.id)}
+                >
+                  <span>{t(item.name)}</span>
+                  <small>{t(item.note)}</small>
+                </button>
+              ))}
+            </div>
+            <div className="stage-chip-row">
+              <button type="button" className="stage-chip" onClick={restoreOrganism}>
+                {t(L.restore)}
+              </button>
+            </div>
+          </Group>
+        ) : (
+          <Group title={t(L.groupExplore)}>
+            <div className="stage-chip-row">
+              <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+                {t(paused ? L.resume : L.pause)}
+              </button>
+              <button type="button" className="stage-chip" onClick={restoreOrganism}>
+                {t(L.restore)}
+              </button>
+            </div>
             {mode === 'conway' ? (
-              <button
-                type="button"
-                className="stage-chip"
-                onClick={() => {
-                  setPaused(true);
-                  stepConway(conwayRef.current!);
-                }}
-              >
-                {t(L.stepOnce)}
-              </button>
+              <>
+                <Choice
+                  label={t(L.brush)}
+                  value={conwayTool}
+                  onChange={setConwayTool}
+                  options={[
+                    { value: 'brush', label: t(L.brush) },
+                    { value: 'eraser', label: t(L.eraser) },
+                  ]}
+                />
+                <Slider
+                  label={t(L.speed)}
+                  value={conwayFps}
+                  min={2}
+                  max={30}
+                  step={1}
+                  onChange={setConwayFps}
+                  format={(v) => `${Math.round(v)} /s`}
+                />
+              </>
             ) : null}
-            <button type="button" className="stage-chip" onClick={saveCreature}>
-              {t(L.save)}
-            </button>
-            {hasSaved ? (
-              <button type="button" className="stage-chip" onClick={loadSaved}>
-                {t(L.loadSaved)}
+            <div className="stage-chip-row">
+              {mode === 'conway' ? (
+                <button
+                  type="button"
+                  className="stage-chip"
+                  onClick={() => {
+                    setPaused(true);
+                    stepConway(conwayRef.current!);
+                  }}
+                >
+                  {t(L.stepOnce)}
+                </button>
+              ) : null}
+              <button type="button" className="stage-chip" onClick={saveCreature}>
+                {t(L.save)}
               </button>
-            ) : null}
-          </div>
-        </Group>
+              {hasSaved ? (
+                <button type="button" className="stage-chip" onClick={loadSaved}>
+                  {t(L.loadSaved)}
+                </button>
+              ) : null}
+            </div>
+          </Group>
+        )}
       </RoomSlot>
     </div>
   );
