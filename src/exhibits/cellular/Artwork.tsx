@@ -4,7 +4,9 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import { Choice, Group, Slider } from '../../ui/controls';
 import {
   DEFAULT_PARTICLE_PARAMS,
@@ -27,23 +29,22 @@ const WALL = '#15120F';
 const modeCodec = enumCodec<LifeMode>(['lenia', 'conway', 'particle']);
 
 const L = {
-  modes: { ru: 'Режим', en: 'Mode' },
+  modes: { ru: 'Миры жизни', en: 'Life worlds' },
   lenia: { ru: 'Lenia', en: 'Lenia' },
   conway: { ru: 'Conway', en: 'Conway' },
   particle: { ru: 'Particle Lenia', en: 'Particle Lenia' },
-  leniaNote: { ru: 'непрерывный клеточный автомат · Orbium', en: 'continuous CA · Orbium glider' },
-  conwayNote: { ru: 'двоичная сетка B3/S23 на торе', en: 'binary B3/S23 on a torus' },
-  particleNote: { ru: 'система 200 частиц (не клеточный автомат)', en: '200-particle system (not a CA)' },
+  leniaNote: { ru: 'непрерывный организм · Orbium', en: 'continuous organism · Orbium' },
+  conwayNote: { ru: 'клеточная сетка B3/S23', en: 'binary B3/S23 grid' },
+  particleNote: { ru: '200 самособирающихся частиц', en: '200 self-organizing beads' },
   restore: { ru: 'Вернуть организм', en: 'Restore organism' },
-  save: { ru: 'Сохранить существо', en: 'Save creature' },
-  loadSaved: { ru: 'Загрузить снимок', en: 'Restore saved' },
+  save: { ru: 'Сохранить', en: 'Save' },
+  loadSaved: { ru: 'Загрузить', en: 'Load' },
   savedOk: { ru: 'Существо сохранено', en: 'Creature saved' },
   pause: { ru: 'Пауза', en: 'Pause' },
   resume: { ru: 'Продолжить', en: 'Resume' },
   stepOnce: { ru: 'Шаг', en: 'Step' },
   brush: { ru: 'Кисть', en: 'Brush' },
   eraser: { ru: 'Ластик', en: 'Eraser' },
-  more: { ru: 'Ещё', en: 'More' },
   speed: { ru: 'Скорость', en: 'Speed' },
   envLabel: { ru: 'окружение μ', en: 'environment μ' },
   growthLabel: { ru: 'условия σ', en: 'growth σ' },
@@ -52,16 +53,16 @@ const L = {
     en: 'The organism went extinct under these μ and σ. Press “Restore organism”.',
   },
   hintLenia: {
-    ru: 'Нажмите, чтобы добавить материю; удерживайте, чтобы направить организм. Тяните μ и σ в формуле.',
-    en: 'Tap to add matter; hold to guide the organism. Scrub μ and σ right in the formula.',
+    ru: 'Коснитесь поля, чтобы покормить и направить организм; меняйте μ и σ в формуле.',
+    en: 'Touch the field to feed and guide the organism; scrub μ and σ in the formula.',
   },
   hintConway: {
-    ru: 'Рисуйте клетки прямо на поле (рисование не делает скрытых шагов). За глайдером остаётся жаркий след.',
-    en: 'Draw cells directly on the grid (no hidden steps while drawing). Gliders leave an ember trail.',
+    ru: 'Рисуйте клетки прямо на поле — глайдеры оставляют тёплый след.',
+    en: 'Draw cells directly on the grid — gliders leave an ember trail.',
   },
   hintParticle: {
-    ru: 'Частичная система (не клеточный автомат): 200 бусин ищут равновесие R − G(U). Удерживайте, чтобы направить стаю.',
-    en: 'Particle system (not a CA): 200 beads minimize R − G(U). Press and hold to steer the cluster.',
+    ru: 'Удерживайте палец или мышь, чтобы притянуть стаю из 200 бусин.',
+    en: 'Press and hold to guide the cluster of 200 beads.',
   },
   groupExplore: { ru: 'Управление миром', en: 'Simulation' },
   aliveCells: { ru: 'Живых клеток: {n}', en: 'Live cells: {n}' },
@@ -73,7 +74,6 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
-/** Build 256-entry Lenia color LUT: charcoal #15120F -> lichen #8FA77A -> warm bone #E9E2D2. */
 function buildLeniaLut(): Uint32Array {
   const lut = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -109,7 +109,6 @@ export default function ArtificialLife() {
   const [conwayTool, setConwayTool] = useState<'brush' | 'eraser'>('brush');
   const [conwayFps, setConwayFps] = useState(12);
   const [paused, setPaused] = useState(false);
-  const [menu, setMenu] = useState(false);
   const [extinct, setExtinct] = useState(false);
   const [aliveCount, setAliveCount] = useState(0);
   const [hasSaved, setHasSaved] = useState(false);
@@ -120,7 +119,6 @@ export default function ArtificialLife() {
   const imgRef = useRef<ImageData | null>(null);
   const leniaLut = useMemo(() => buildLeniaLut(), []);
 
-  // Persistent per-mode worlds (switching modes keeps each world's snapshot intact!)
   const leniaRef = useRef<LeniaState | null>(null);
   const conwayRef = useRef<ConwayState | null>(null);
   const particleRef = useRef<{ st: ParticleLeniaState; vx: Float64Array; vy: Float64Array } | null>(null);
@@ -132,7 +130,6 @@ export default function ArtificialLife() {
 
   if (!leniaRef.current) {
     const st = createLenia(ORBIUM_PARAMS);
-    // Warm up 18 steps so Orbium is mid-glide on mount
     for (let i = 0; i < 18; i++) stepLenia(st, ORBIUM_PARAMS);
     leniaRef.current = st;
   }
@@ -146,12 +143,10 @@ export default function ArtificialLife() {
     const st = createParticleLenia(200, 2026);
     const vx = new Float64Array(st.n);
     const vy = new Float64Array(st.n);
-    // Warm up 95 steps so particles self-organize into beaded cellular clusters immediately
     for (let i = 0; i < 95; i++) stepParticleLenia(st, DEFAULT_PARTICLE_PARAMS, vx, vy);
     particleRef.current = { st, vx, vy };
   }
 
-  // Pointer interaction state
   const pointerRef = useRef<{ active: boolean; x: number; y: number; downAt: number }>({
     active: false,
     x: 0,
@@ -159,7 +154,6 @@ export default function ArtificialLife() {
     downAt: 0,
   });
 
-  // Keep live params in ref for animation loop
   const liveRef = useRef({
     mode,
     muLenia,
@@ -181,7 +175,6 @@ export default function ArtificialLife() {
     return () => ro.disconnect();
   }, []);
 
-  // Space bar pauses/resumes
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
@@ -193,7 +186,6 @@ export default function ArtificialLife() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Main simulation & rendering loop
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
@@ -222,7 +214,6 @@ export default function ArtificialLife() {
               setExtinct(mass < 1.5);
             }
           }
-          // Held pointer softly feeds / guides Lenia toward pointer
           if (pointerRef.current.active) {
             const side = Math.min(z.w, z.h) * 0.92;
             const x0 = z.x + (z.w - side) * 0.5;
@@ -301,7 +292,6 @@ export default function ArtificialLife() {
     return () => cancelAnimationFrame(raf);
   }, [leniaLut]);
 
-  // Pointer drawing / guiding on canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -492,75 +482,35 @@ export default function ArtificialLife() {
       <RoomSlot slot="hint">{saveToast ? t(L.savedOk) : hintText}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.modes)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L[mode])}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {modeList.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="menuitem"
-                  aria-current={mode === item.id || undefined}
-                  onClick={() => {
-                    setMode(item.id);
-                    setMenu(false);
-                  }}
-                >
-                  {t(item.name)}
-                  <small>{t(item.note)}</small>
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <button type="button" className="hbtn" onClick={restoreOrganism}>
+        <button type="button" className="hbtn hbtn--primary" onClick={restoreOrganism}>
           {t(L.restore)}
         </button>
+        <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+          {t(paused ? L.resume : L.pause)}
+        </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
-      <RoomSlot slot="understand">
-        <div className="btn-row">
-          <button type="button" className="btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-            {t(paused ? L.resume : L.pause)}
-          </button>
-          {mode === 'conway' ? (
+      <StageWidget title={t(L.modes)}>
+        <div className="mode-list">
+          {modeList.map((item) => (
             <button
+              key={item.id}
               type="button"
-              className="btn"
-              onClick={() => {
-                setPaused(true);
-                stepConway(conwayRef.current!);
-              }}
+              className="mode-card"
+              aria-pressed={mode === item.id}
+              onClick={() => setMode(item.id)}
             >
-              {t(L.stepOnce)}
+              <span>{t(item.name)}</span>
+              <small>{t(item.note)}</small>
             </button>
-          ) : null}
-          <button type="button" className="btn" onClick={saveCreature}>
-            {t(L.save)}
-          </button>
-          {hasSaved ? (
-            <button type="button" className="btn" onClick={loadSaved}>
-              {t(L.loadSaved)}
-            </button>
-          ) : null}
+          ))}
         </div>
-        {mode === 'conway' ? (
-          <Choice
-            label={t(L.brush)}
-            value={conwayTool}
-            onChange={setConwayTool}
-            options={[
-              { value: 'brush', label: t(L.brush) },
-              { value: 'eraser', label: t(L.eraser) },
-            ]}
-          />
-        ) : null}
+      </StageWidget>
+
+      <RoomSlot slot="understand">
         <p className="panel__status">
           {mode === 'lenia'
             ? t(L.leniaStatus)
@@ -573,27 +523,49 @@ export default function ArtificialLife() {
       <RoomSlot slot="explore">
         <Group title={t(L.groupExplore)}>
           {mode === 'conway' ? (
-            <Slider
-              label={t(L.speed)}
-              value={conwayFps}
-              min={2}
-              max={30}
-              step={1}
-              onChange={setConwayFps}
-              format={(v) => `${Math.round(v)} /s`}
-            />
+            <>
+              <Choice
+                label={t(L.brush)}
+                value={conwayTool}
+                onChange={setConwayTool}
+                options={[
+                  { value: 'brush', label: t(L.brush) },
+                  { value: 'eraser', label: t(L.eraser) },
+                ]}
+              />
+              <Slider
+                label={t(L.speed)}
+                value={conwayFps}
+                min={2}
+                max={30}
+                step={1}
+                onChange={setConwayFps}
+                format={(v) => `${Math.round(v)} /s`}
+              />
+            </>
           ) : null}
-          <Choice
-            label={t(L.modes)}
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'lenia', label: 'Lenia' },
-              { value: 'conway', label: 'Conway' },
-              { value: 'particle', label: 'Particle' },
-            ]}
-            columns={3}
-          />
+          <div className="stage-chip-row">
+            {mode === 'conway' ? (
+              <button
+                type="button"
+                className="stage-chip"
+                onClick={() => {
+                  setPaused(true);
+                  stepConway(conwayRef.current!);
+                }}
+              >
+                {t(L.stepOnce)}
+              </button>
+            ) : null}
+            <button type="button" className="stage-chip" onClick={saveCreature}>
+              {t(L.save)}
+            </button>
+            {hasSaved ? (
+              <button type="button" className="stage-chip" onClick={loadSaved}>
+                {t(L.loadSaved)}
+              </button>
+            ) : null}
+          </div>
         </Group>
       </RoomSlot>
     </div>
@@ -630,7 +602,6 @@ function drawLenia(
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(off, x0, y0, side, side);
 
-  // Subtle subsurface scattering glow (+15% blurred copy per spec §5.8)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = 0.16;
@@ -638,7 +609,6 @@ function drawLenia(
   ctx.drawImage(off, x0, y0, side, side);
   ctx.restore();
 
-  // Hairline frame around the torus field
   ctx.strokeStyle = 'rgba(233, 226, 210, 0.10)';
   ctx.lineWidth = 1;
   ctx.strokeRect(x0 + 0.5, y0 + 0.5, side - 1, side - 1);
@@ -705,7 +675,6 @@ function drawParticleLenia(
   const worldSpan = 20;
   const pxPerUnit = side / worldSpan;
 
-  // Keep the cluster centered softly around its centroid so it never drifts off-stage
   let mx = 0, my = 0;
   for (let i = 0; i < st.n; i++) {
     mx += st.x[i];
@@ -714,7 +683,6 @@ function drawParticleLenia(
   mx /= st.n;
   my /= st.n;
 
-  // 1. Soft potential field U halo around each bead (lichen/ember glow proportional to U)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < st.n; i++) {
@@ -732,7 +700,6 @@ function drawParticleLenia(
   }
   ctx.restore();
 
-  // 2. Pearl-like bone beads with top-left specular highlight
   const beadR = clamp(pxPerUnit * 0.34, 3.2, 7.5);
   for (let i = 0; i < st.n; i++) {
     const sx = cx + (st.x[i] - mx) * pxPerUnit;

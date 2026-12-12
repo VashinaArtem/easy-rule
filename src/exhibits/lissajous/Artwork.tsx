@@ -5,6 +5,7 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -137,6 +138,41 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
     };
   }, []);
 
+  // Horizontal drag across the oscilloscope smoothly scrubs phase φ
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    let id: number | null = null;
+    let x0 = 0;
+    let phi0 = 45;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      id = e.pointerId;
+      x0 = e.clientX;
+      phi0 = live.current.phiDeg;
+    };
+    const move = (e: PointerEvent) => {
+      if (id !== e.pointerId) return;
+      const dx = e.clientX - x0;
+      const next = ((phi0 + (dx / Math.max(220, el.clientWidth)) * 360) % 360 + 360) % 360;
+      setPhiDeg(Math.round(next));
+    };
+    const up = (e: PointerEvent) => {
+      if (id === e.pointerId) id = null;
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+  }, [setPhiDeg]);
+
   const toggleSound = () => {
     if (sound) {
       setSound(false);
@@ -193,7 +229,7 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
 
   return (
     <div className="art">
-      <canvas ref={canvasRef} className="art-canvas" role="img" style={{ cursor: 'default' }} aria-label={t(L.aria).replace('{fx}', fmtF(fx)).replace('{fy}', fmtF(fy))} />
+      <canvas ref={canvasRef} className="art-canvas" role="img" style={{ cursor: 'ew-resize' }} aria-label={t(L.aria).replace('{fx}', fmtF(fx)).replace('{fy}', fmtF(fy))} />
 
       <RoomSlot slot="rule">
         <span>fₓ : fᵧ = </span>
@@ -216,7 +252,7 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{t(isPure ? L.pureHint : L.turnHint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button type="button" className="hbtn" aria-pressed={sound} onClick={toggleSound}>
+        <button type="button" className="hbtn hbtn--primary" aria-pressed={sound} onClick={toggleSound}>
           {t(sound ? L.soundOff : L.soundOn)}
         </button>
         <div className="menu">
@@ -246,17 +282,11 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
           ) : null}
         </div>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <div className="btn-row">
-          <button type="button" className="btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-            {t(paused ? L.resume : L.pause)}
-          </button>
-        </div>
-        <Toggle label={t(L.showGrid)} checked={showGrid} onChange={setShowGrid} />
         <p className="panel__status">
           {t(L.slowdown)
             .replace('{f1}', String(Math.round(BASE_AUDIO_HZ * fx)))
@@ -267,6 +297,12 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="explore">
         <Group title={t(L.oscTitle)}>
+          <div className="stage-chip-row">
+            <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {t(paused ? L.resume : L.pause)}
+            </button>
+          </div>
+          <Toggle label={t(L.showGrid)} checked={showGrid} onChange={setShowGrid} />
           <Slider
             label={t(L.detune)}
             value={Math.max(-0.08, Math.min(0.08, detune))}

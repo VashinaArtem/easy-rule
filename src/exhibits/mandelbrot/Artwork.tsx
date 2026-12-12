@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import type { PlaneView } from '../../gl/view';
@@ -14,7 +13,6 @@ import { StageWidget } from '../../ui/StageWidget';
 import type { ArtworkProps } from '../types';
 import { autoIterations } from '../escape-time/math';
 import { formatComplex, formatZoom } from '../escape-time/format';
-import { MiniFractal } from '../escape-time/MiniFractal';
 import { getPalette, hallPalettes, paletteIds } from '../escape-time/palettes';
 import { EscapeTimeRenderer } from '../escape-time/renderer';
 import { flyTo } from './flight';
@@ -35,6 +33,12 @@ const L: Record<string, Localized> = {
   },
   zoomLabel: { ru: 'Масштаб', en: 'Magnification' },
   places: { ru: 'Красивые места', en: 'Landmarks' },
+  placesCaption: {
+    ru: 'Нажмите на любую карточку — камера плавно прилетит туда.',
+    en: 'Click any card to fly smoothly to that landmark.',
+  },
+  nextPlace: { ru: 'Следующее место', en: 'Next landmark' },
+  resetHome: { ru: 'Весь вид', en: 'Full view' },
   color: { ru: 'Цвет', en: 'Color' },
   palette: { ru: 'Палитра', en: 'Palette' },
   rhythm: { ru: 'Ритм полос', en: 'Band rhythm' },
@@ -43,10 +47,6 @@ const L: Record<string, Localized> = {
     ru: 'Больше итераций — резче граница, но медленнее расчёт.',
     en: 'More iterations sharpen the boundary but run slower.',
   },
-  juliaTitle: { ru: 'Узор Жюлиа в прицеле', en: 'Julia set at crosshair' },
-  juliaChip: { ru: 'Узор Жюлиа', en: 'Julia preview' },
-  juliaAria: { ru: 'Множество Жюлиа для точки в центре экрана', en: 'Julia set for the point at screen center' },
-  openJulia: { ru: 'Открыть во весь экран →', en: 'Open full screen →' },
   center: { ru: 'Центр', en: 'Center' },
   zoom: { ru: 'Увеличение', en: 'Zoom' },
   upToIter: { ru: 'до {n} итераций', en: 'up to {n} iterations' },
@@ -58,6 +58,66 @@ const L: Record<string, Localized> = {
     en: 'GPU failed the df64 check, so depth is limited to ×10³.',
   },
 };
+
+const THUMB_W = 84;
+const THUMB_H = 56;
+const thumbCache = new Map<string, ImageData>();
+
+/** Fast 2D-canvas Mandelbrot thumbnail (zero WebGL contexts, cached per location). */
+function renderThumb(id: string, v: PlaneView): ImageData {
+  const cached = thumbCache.get(id);
+  if (cached) return cached;
+  const img = new ImageData(THUMB_W, THUMB_H);
+  const d = img.data;
+  const maxIter = Math.min(2800, Math.max(90, Math.round(autoIterations(v.scale, 1))));
+  const aspect = THUMB_W / THUMB_H;
+  for (let py = 0; py < THUMB_H; py++) {
+    const ci = v.cy + (0.5 - (py + 0.5) / THUMB_H) * 2 * v.scale;
+    for (let px = 0; px < THUMB_W; px++) {
+      const cr = v.cx + ((px + 0.5) / THUMB_W - 0.5) * 2 * v.scale * aspect;
+      let zr = 0;
+      let zi = 0;
+      let iter = 0;
+      while (zr * zr + zi * zi <= 16 && iter < maxIter) {
+        const nr = zr * zr - zi * zi + cr;
+        zi = 2 * zr * zi + ci;
+        zr = nr;
+        iter++;
+      }
+      const off = (py * THUMB_W + px) * 4;
+      if (iter >= maxIter) {
+        d[off] = 20;
+        d[off + 1] = 23;
+        d[off + 2] = 30;
+        d[off + 3] = 255;
+      } else {
+        const mag = Math.sqrt(zr * zr + zi * zi);
+        const nu = iter + 1 - Math.log2(Math.max(1, Math.log2(Math.max(1.0001, mag))));
+        const band = 0.5 + 0.5 * Math.cos(nu * 0.42);
+        const deep = v.scale < 0.01 ? 1 : 0;
+        // Print paper + cobalt/gold glow matching the hall palette
+        d[off] = Math.round(deep ? 32 + 195 * band : 225 - 170 * band);
+        d[off + 1] = Math.round(deep ? 36 + 152 * band : 228 - 140 * band);
+        d[off + 2] = Math.round(deep ? 52 + 66 * band : 230 - 50 * band);
+        d[off + 3] = 255;
+      }
+    }
+  }
+  thumbCache.set(id, img);
+  return img;
+}
+
+function LandmarkThumb({ id, view }: { id: string; view: PlaneView }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.putImageData(renderThumb(id, view), 0, 0);
+  }, [id, view]);
+  return <canvas ref={ref} width={THUMB_W} height={THUMB_H} aria-hidden="true" />;
+}
 
 function viewFromUrl(): PlaneView {
   const x = Number(readUrlParam('x'));
@@ -85,8 +145,7 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   const [density, setDensity] = useUrlState('rhythm', 1.2, densityCodec);
   const [deepOk, setDeepOk] = useState(true);
   const [snapshot, setSnapshot] = useState<PlaneView>(view.current);
-  const [location, setLocation] = useState<string | null>(null);
-  const [menu, setMenu] = useState(false);
+  const [location, setLocation] = useState<string | null>('home');
 
   const palette = getPalette(paletteId);
   const minScale = rendererRef.current?.minScale ?? 4e-11;
@@ -111,15 +170,6 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   useEffect(() => {
     dirty.current = true;
   }, [paletteId, detail, density]);
-
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target as HTMLElement)?.closest('.menu')) setMenu(false);
-    };
-    window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [menu]);
 
   const publishView = useCallback(() => {
     const v = view.current;
@@ -173,7 +223,6 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
     const loc = locations.find((l) => l.id === id)!;
     const target = { ...loc.view, scale: Math.max(loc.view.scale, rendererRef.current?.minScale ?? 0) };
     setLocation(id);
-    setMenu(false);
     if (reducedMotion) {
       view.current = target;
       dirty.current = true;
@@ -182,6 +231,12 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
     }
     interacting.current = true;
     flight.current = flyTo(view.current, target, performance.now() / 1000);
+  };
+
+  const flyNext = () => {
+    const idx = locations.findIndex((l) => l.id === location);
+    const next = locations[(idx + 1) % locations.length];
+    goTo(next.id);
   };
 
   const setZoom = (nextZoom: number) => {
@@ -195,14 +250,12 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   const zoom = Math.max(0.5, HOME.scale / snapshot.scale);
   const deep = rendererRef.current?.usesDf64(snapshot.scale) ?? false;
   const atLimit = snapshot.scale <= minScale * 1.01;
-  const juliaC = useMemo<[number, number]>(() => [snapshot.cx, snapshot.cy], [snapshot.cx, snapshot.cy]);
 
   if (error) return <ArtworkError message={error} />;
 
   return (
     <div className="art">
       <canvas ref={canvasRef} className="art-canvas" tabIndex={0} aria-label={t(L.aria)} />
-      <span className="crosshair" aria-hidden="true" />
 
       <RoomSlot slot="rule">
         <span>z → z² + c</span>{' '}
@@ -222,35 +275,32 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.places)}>
-        <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
-            {t(L.places)}
-          </button>
-          {menu ? (
-            <div className="menu__list" role="menu">
-              {locations.map((loc) => (
-                <button key={loc.id} type="button" role="menuitem" aria-current={location === loc.id || undefined} onClick={() => goTo(loc.id)}>
-                  {t(loc.name)}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <button type="button" className="hbtn hbtn--primary" onClick={flyNext}>
+          {t(L.nextPlace)} →
+        </button>
+        <button type="button" className="hbtn" onClick={() => goTo('home')}>
+          {t(L.resetHome)}
+        </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
           {t(S.aboutBtn)}
         </button>
       </div>
 
-      <StageWidget
-        title={t(L.juliaTitle)}
-        chipLabel={t(L.juliaChip)}
-        caption={
-          <Link className="mini__link" style={{ marginTop: 0 }} to={`/work/julia?c=${snapshot.cx.toFixed(6)},${snapshot.cy.toFixed(6)}`}>
-            {t(L.openJulia)}
-          </Link>
-        }
-      >
-        <MiniFractal kind="julia" view={{ cx: 0, cy: 0, scale: 1.6 }} palette={palette} c={juliaC} maxIter={260} label={t(L.juliaAria)} />
+      <StageWidget title={t(L.places)} caption={t(L.placesCaption)}>
+        <div className="landmark-grid">
+          {locations.map((loc) => (
+            <button
+              key={loc.id}
+              type="button"
+              className="landmark-card"
+              aria-current={location === loc.id ? 'true' : undefined}
+              onClick={() => goTo(loc.id)}
+            >
+              <LandmarkThumb id={loc.id} view={loc.view} />
+              <span>{t(loc.name)}</span>
+            </button>
+          ))}
+        </div>
       </StageWidget>
 
       <RoomSlot slot="understand">

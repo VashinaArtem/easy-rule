@@ -3,6 +3,7 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Toggle } from '../../ui/controls';
 import {
@@ -457,7 +458,7 @@ export default function DomainColoring() {
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
             {t(L.presets)}
           </button>
           {menu ? (
@@ -491,30 +492,28 @@ export default function DomainColoring() {
           </button>
         ) : null}
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{t(L.legend)}</p>
-        <Toggle label={t(L.modLines)} checked={modLines} onChange={setModLines} />
-        <Toggle label={t(L.phaseLines)} checked={phaseLines} onChange={setPhaseLines} />
-        {preset.mode === 'rational' ? (
-          <div className="btn-row">
-            <button type="button" className="btn" onClick={resetPoints}>
-              {t(L.reset)}
-            </button>
-            <button type="button" className="btn" disabled={!selected} onClick={removeSelected}>
-              {t(L.removeSelected)}
-            </button>
-          </div>
-        ) : null}
       </RoomSlot>
 
       <RoomSlot slot="explore">
         <Group title={t(L.groupContours)}>
           <Toggle label={t(L.modLines)} checked={modLines} onChange={setModLines} />
           <Toggle label={t(L.phaseLines)} checked={phaseLines} onChange={setPhaseLines} />
+          {preset.mode === 'rational' ? (
+            <div className="stage-chip-row">
+              <button type="button" className="stage-chip" onClick={resetPoints}>
+                {t(L.reset)}
+              </button>
+              <button type="button" className="stage-chip" disabled={!selected} onClick={removeSelected}>
+                {t(L.removeSelected)}
+              </button>
+            </div>
+          ) : null}
         </Group>
       </RoomSlot>
     </div>

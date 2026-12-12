@@ -4,6 +4,7 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { boolCodec, useUrlState } from '../../hooks/useUrlState';
 import { useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { Choice, Group, Toggle } from '../../ui/controls';
 import {
   applyGivens8,
@@ -297,19 +298,18 @@ export default function E8Symmetry() {
       <RoomSlot slot="hint">{hintText}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label="E8 controls">
-        <button type="button" className="hbtn" onClick={crystallize}>
+        <button type="button" className="hbtn hbtn--primary" onClick={crystallize}>
           {t(L.crystallize)}
         </button>
         <button type="button" className="hbtn" onClick={triggerReflection}>
           {t(L.reflect)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <Toggle label={t(L.allEdges)} checked={allEdges} onChange={setAllEdges} />
         <p className="panel__status">{t(L.selectedInfo).replace('{i}', String(selectedIdx + 1))}</p>
       </RoomSlot>
 

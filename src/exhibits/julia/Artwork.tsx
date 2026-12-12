@@ -216,7 +216,7 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{t(connected ? L.connectedHint : L.dustHint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.patterns)}>
-        <button type="button" className="hbtn" aria-pressed={walking} onClick={() => startWalk(!walking)}>
+        <button type="button" className="hbtn hbtn--primary" aria-pressed={walking} onClick={() => startWalk(!walking)}>
           {t(reducedMotion ? L.walkAnim : L.walk)}
         </button>
         <div className="menu">
@@ -247,7 +247,7 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
         </button>
       </div>
 
-      <StageWidget title={t(L.mapTitle)} chipLabel={t(L.mapChip)} caption={t(connected ? L.connectedShort : L.dustShort)}>
+      <StageWidget title={t(L.mapTitle)} caption={t(connected ? L.connectedShort : L.dustShort)}>
         <MiniFractal kind="mandelbrot" view={MAP} palette={palette} label={t(L.mapAria)} onPick={pick} marker={c} />
       </StageWidget>
 

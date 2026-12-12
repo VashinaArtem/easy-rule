@@ -3,6 +3,7 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider } from '../../ui/controls';
 import { PRESETS, type PhysarumParams, type PhysarumPreset } from './math';
@@ -242,7 +243,7 @@ export default function Physarum() {
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
             {t(L.presets)}
           </button>
           {menu ? (
@@ -269,16 +270,11 @@ export default function Physarum() {
           {t(L.reseed)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <div className="btn-row">
-          <button type="button" className="btn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-            {t(paused ? L.resume : L.pause)}
-          </button>
-        </div>
         <p className="panel__status">
           {t(L.status).replace('{n}', String(gpuMeta.agentsK)).replace(/\{g\}/g, String(gpuMeta.grid))}
         </p>
@@ -286,6 +282,11 @@ export default function Physarum() {
 
       <RoomSlot slot="explore">
         <Group title={t(L.groupExplore)}>
+          <div className="stage-chip-row">
+            <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+              {t(paused ? L.resume : L.pause)}
+            </button>
+          </div>
           <Slider
             label={t(L.sensorAngle)}
             value={sensorAngleDeg}

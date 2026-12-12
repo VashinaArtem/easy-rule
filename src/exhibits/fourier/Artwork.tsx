@@ -5,6 +5,7 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { enumCodec, intCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -254,20 +255,18 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
             </div>
           ) : null}
         </div>
-        <button type="button" className="hbtn" aria-pressed={drawing} onClick={() => setDrawing((d) => !d)}>
+        <button type="button" className="hbtn hbtn--primary" aria-pressed={drawing} onClick={() => setDrawing((d) => !d)}>
           {t(drawing ? L.cancel : L.drawOwn)}
         </button>
         <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
           {t(paused ? L.resume : L.pause)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <Toggle label={t(L.showCircles)} checked={showCircles} onChange={setShowCircles} />
-        <Toggle label={t(L.showTarget)} checked={showTarget} onChange={setShowTarget} />
         <div className="panel__status">
           <div>{t(L.statusCount).replace('{n}', String(n)).replace('{max}', String(maxCount))}</div>
           <div>{t(L.statusErr).replace('{e}', errStr)}</div>
@@ -276,6 +275,8 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="explore">
         <Group title={t(L.circlesTitle)}>
+          <Toggle label={t(L.showCircles)} checked={showCircles} onChange={setShowCircles} />
+          <Toggle label={t(L.showTarget)} checked={showTarget} onChange={setShowTarget} />
           <Slider label={t(L.circlesCount)} value={n} min={1} max={maxSlider} step={1} onChange={setCount} hint={t(L.circlesHint)} />
           <Slider label={t(L.speed)} value={speed} min={0.25} max={4} step={0.05} onChange={setSpeed} format={(v) => `×${formatNumber(v, 2, lang)}`} />
         </Group>

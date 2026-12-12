@@ -5,6 +5,7 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { intCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -27,16 +28,15 @@ const L: Record<string, Localized> = {
   },
   kLabel: { ru: 'Множитель k', en: 'Multiplier k' },
   nLabel: { ru: 'Число точек n', en: 'Point count n' },
-  cardioid: { ru: 'Огибающая — кардиоида: одно остриё.', en: 'Envelope is a cardioid: one cusp.' },
-  epicycloid: { ru: 'Огибающая — эпициклоида с {c} остриями.', en: 'Envelope is an epicycloid with {c} cusps.' },
+  cardioid: { ru: 'Огибающая — кардиоида: одно остриё. Ведите по кругу влево-вправо, чтобы менять k.', en: 'Envelope is a cardioid: one cusp. Drag left-right across the circle to scrub k.' },
+  epicycloid: { ru: 'Огибающая — эпициклоида с {c} остриями. Ведите по кругу или нажмите «Плавно менять k».', en: 'Envelope is an epicycloid with {c} cusps. Drag across the circle or press “Animate k”.' },
   lace: {
     ru: 'При дробном k огибающая не замыкается за один оборот: хорды сплетаются в кружево.',
     en: 'With fractional k the envelope does not close in one turn: chords weave into lace.',
   },
   curves: { ru: 'Кривые', en: 'Curves' },
-  play: { ru: 'Плавно менять k', en: 'Slowly increase k' },
-  stop: { ru: 'Остановить', en: 'Stop' },
-  more: { ru: 'Подробнее', en: 'More' },
+  play: { ru: '▶ Плавно менять k', en: '▶ Animate k' },
+  stop: { ru: 'Пауза', en: 'Pause' },
   rule: { ru: 'Правило', en: 'Rule' },
   showEnvelope: { ru: 'Показывать огибающую', en: 'Show envelope' },
   status: { ru: 'Хорд: {n}, множитель k = {k}', en: 'Chords: {n}, multiplier k = {k}' },
@@ -77,6 +77,42 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
     return () => window.removeEventListener('pointerdown', close);
   }, [menu]);
 
+  // Direct horizontal drag across the circle smoothly scrubs multiplier k
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    let id: number | null = null;
+    let x0 = 0;
+    let k0 = 2;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      el.setPointerCapture(e.pointerId);
+      id = e.pointerId;
+      x0 = e.clientX;
+      k0 = live.current.playing ? kAnim.current : live.current.k;
+      setPlaying(false);
+    };
+    const move = (e: PointerEvent) => {
+      if (id !== e.pointerId) return;
+      const dx = e.clientX - x0;
+      const next = Math.min(60, Math.max(1, k0 + (dx / Math.max(240, el.clientWidth)) * 12));
+      setK(Number(next.toFixed(2)));
+    };
+    const up = (e: PointerEvent) => {
+      if (id === e.pointerId) id = null;
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+  }, [setK]);
+
   useFrameLoop(canvasRef, (dt, time) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -112,7 +148,7 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
         ref={canvasRef}
         className="art-canvas"
         role="img"
-        style={{ cursor: 'default' }}
+        style={{ cursor: 'ew-resize' }}
         aria-label={t(L.aria).replace('{n}', String(n)).replace('{k}', fmtK(k))}
       />
 
@@ -174,16 +210,15 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
             </div>
           ) : null}
         </div>
-        <button type="button" className="hbtn" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
+        <button type="button" className="hbtn hbtn--primary" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
           {t(playing ? L.stop : L.play)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <Toggle label={t(L.showEnvelope)} checked={showEnvelope} onChange={setShowEnvelope} />
         <div className="panel__status">
           <div>{t(L.status).replace('{n}', String(n)).replace('{k}', fmtK(k))}</div>
           <div>{envelopeDesc}</div>
@@ -192,6 +227,7 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="explore">
         <Group title={t(L.rule)}>
+          <Toggle label={t(L.showEnvelope)} checked={showEnvelope} onChange={setShowEnvelope} />
           <Slider
             label={t(L.kLabel)}
             value={k}
@@ -211,7 +247,6 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
   );
 }
 
-/** Chords in additive milk on deep indigo; envelope highlighted in brass (spec v2 §5.13). */
 function draw(canvas: HTMLCanvasElement, k: number, n: number, showEnvelope: boolean, sideOpen: boolean) {
   const ctx = canvas.getContext('2d')!;
   const dpr = canvas.width / canvas.clientWidth;
@@ -224,14 +259,12 @@ function draw(canvas: HTMLCanvasElement, k: number, n: number, showEnvelope: boo
   const X = (x: number) => cx + x * S;
   const Y = (y: number) => cy - y * S;
 
-  // Outer brass circle.
   ctx.beginPath();
   ctx.arc(cx, cy, S, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(201, 163, 94, 0.35)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Chords in milk with additive density so the envelope gathers light naturally.
   const all = chords(n, k);
   const alpha = Math.min(0.45, Math.max(0.06, 36 / n + 0.04));
   ctx.globalCompositeOperation = 'lighter';

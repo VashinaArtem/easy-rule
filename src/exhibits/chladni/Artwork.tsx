@@ -423,7 +423,7 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
             {t(L.playSettled)}
           </button>
         ) : null}
-        <button type="button" className="hbtn" aria-pressed={sound} onClick={toggleSound}>
+        <button type="button" className="hbtn hbtn--primary" aria-pressed={sound} onClick={toggleSound}>
           {t(sound ? L.soundOff : L.soundOn)}
         </button>
         {sound ? (
@@ -489,12 +489,16 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
             ))}
           </ul>
         </Group>
-        <Toggle label={t(L.showVib)} checked={showVib} onChange={setShowVib} />
-        {showVib ? <p className="slider__hint">{t(L.slowed).replace('{n}', formatNumber(slowdown, 0, lang))}</p> : null}
         <p className="chladni__model">{t(L.plateModel)}</p>
       </RoomSlot>
 
       <RoomSlot slot="explore">
+        <Group title={t(L.force)}>
+          <Toggle label={t(L.showVib)} checked={showVib} onChange={setShowVib} />
+          {showVib ? <p className="slider__hint">{t(L.slowed).replace('{n}', formatNumber(slowdown, 0, lang))}</p> : null}
+          <Slider label={t(L.force)} value={force} min={FORCE_RANGE[0]} max={FORCE_RANGE[1]} step={0.05} onChange={setForce} format={(v) => `${formatNumber(v, 2, lang)} N`} hint={t(L.forceHint)} />
+          <Slider label={t(L.damping)} value={zeta} min={ZETA_RANGE[0]} max={ZETA_RANGE[1]} step={0.001} onChange={setZeta} format={(v) => formatNumber(v, 3, lang)} />
+        </Group>
         <Group title={t(L.second)}>
           <Toggle label={t(L.second)} checked={second} onChange={setSecond} />
           {second ? (
@@ -503,10 +507,6 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
               <Slider label={t(L.secondLevel)} value={level2} min={0} max={1} step={0.05} onChange={setLevel2} format={(v) => `${Math.round(v * 100)}%`} />
             </>
           ) : null}
-        </Group>
-        <Group title={t(L.force)}>
-          <Slider label={t(L.force)} value={force} min={FORCE_RANGE[0]} max={FORCE_RANGE[1]} step={0.05} onChange={setForce} format={(v) => `${formatNumber(v, 2, lang)} N`} hint={t(L.forceHint)} />
-          <Slider label={t(L.damping)} value={zeta} min={ZETA_RANGE[0]} max={ZETA_RANGE[1]} step={0.001} onChange={setZeta} format={(v) => formatNumber(v, 3, lang)} />
         </Group>
         <Group title={t(L.volume)}>
           <Slider label={t(L.volume)} value={volumeDb} min={-48} max={-6} step={1} onChange={setVolumeDb} format={(v) => `${v} dB`} />

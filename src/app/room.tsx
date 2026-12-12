@@ -10,14 +10,18 @@ export interface RoomSlots {
   rule: HTMLElement | null;
   /** One-line hint under the formula. */
   hint: HTMLElement | null;
-  /** Extra content of the "Understand" tab (diagnostic layers). */
+  /** Extra diagnostic info inside the "About" sheet. */
   understand: HTMLElement | null;
-  /** Content of the "Explore" tab. */
+  /** Interactive controls rendered inside the collapsible right-side Controls dock. */
   explore: HTMLElement | null;
+  /** Primary interactive widget rendered at the top of the right-side Controls dock. */
+  dock: HTMLElement | null;
   sheet: SheetTab | null;
   setSheet: (tab: SheetTab | null) => void;
   guideOpen: boolean;
   setGuideOpen: (open: boolean) => void;
+  dockOpen: boolean;
+  setDockOpen: (open: boolean) => void;
 }
 
 export const RoomContext = createContext<RoomSlots | null>(null);
@@ -29,7 +33,13 @@ export function useRoom(): RoomSlots {
 }
 
 /** Renders children into one of the room's slots, if the room provides it. */
-export function RoomSlot({ slot, children }: { slot: 'rule' | 'hint' | 'understand' | 'explore'; children: ReactNode }) {
+export function RoomSlot({
+  slot,
+  children,
+}: {
+  slot: 'rule' | 'hint' | 'understand' | 'explore' | 'dock';
+  children: ReactNode;
+}) {
   const ctx = useContext(RoomContext);
   const el = ctx?.[slot];
   return el ? createPortal(children, el) : null;

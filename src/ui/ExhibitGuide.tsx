@@ -5,14 +5,7 @@ import { S } from '../i18n/strings';
 
 const SEEN_KEY = 'easy-rule:guide-seen';
 
-interface ExhibitGuideProps {
-  exhibitId: string;
-  open: boolean;
-  onToggle: () => void;
-  onClose: () => void;
-}
-
-/** Button placed in the top room bar to toggle the non-intrusive exhibit guide. */
+/** Button placed in the top room bar to toggle the glass callout guide. */
 export function GuideButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const t = useT();
   const [pulse, setPulse] = useState(false);
@@ -25,7 +18,7 @@ export function GuideButton({ open, onToggle }: { open: boolean; onToggle: () =>
         return () => window.clearTimeout(id);
       }
     } catch {
-      // Ignore storage access errors in restricted browsers.
+      // Ignore storage access errors.
     }
   }, []);
 
@@ -56,54 +49,170 @@ export function GuideButton({ open, onToggle }: { open: boolean; onToggle: () =>
   );
 }
 
-/** Compact non-blocking guide card: plain summary, 3 hands-on steps, control glossary. */
-export function ExhibitGuideCard({ exhibitId, open, onClose }: Omit<ExhibitGuideProps, 'onToggle'>) {
+interface CalloutPos {
+  key: string;
+  text: string;
+  x: number;
+  y: number;
+  align: 'center' | 'left' | 'right';
+  arrow: 'down' | 'up' | 'right' | 'none';
+}
+
+function measureCallouts(
+  guide: (typeof exhibitGuides)[string],
+  t: ReturnType<typeof useT>,
+): CalloutPos[] {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const out: CalloutPos[] = [];
+
+  // 1. Canvas gesture callout (upper-left center, clear of top bar and right dock callout)
+  out.push({
+    key: 'canvas',
+    text: t(guide.canvas),
+    x: Math.round(vw * 0.34),
+    y: Math.round(Math.max(100, vh * 0.24)),
+    align: 'center',
+    arrow: 'down',
+  });
+
+  // 2. Live formula callout (above .hlabel__rule)
+  const ruleEl = document.querySelector('.hlabel__rule');
+  if (guide.formula && ruleEl) {
+    const r = ruleEl.getBoundingClientRect();
+    if (r.width > 10 && r.height > 8) {
+      out.push({
+        key: 'formula',
+        text: t(guide.formula),
+        x: Math.round(Math.max(16, Math.min(vw - 260, r.left))),
+        y: Math.round(Math.max(150, r.top - 16)),
+        align: 'left',
+        arrow: 'down',
+      });
+    }
+  }
+
+  // 3. Controls dock callout (left of .control-dock on desktop)
+  const dockEl = document.querySelector('.control-dock');
+  if (dockEl) {
+    const r = dockEl.getBoundingClientRect();
+    if (r.width > 10 && r.height > 10) {
+      out.push({
+        key: 'controls',
+        text: t(guide.controls),
+        x: Math.round(Math.max(240, r.left - 14)),
+        y: Math.round(Math.max(84, Math.min(vh - 200, r.top + Math.min(80, r.height * 0.35)))),
+        align: 'right',
+        arrow: 'right',
+      });
+    }
+  }
+
+  // 4. Primary / bottom action callout (above .hbtn--primary or .console)
+  const actionEl = document.querySelector('.console .hbtn--primary') ?? document.querySelector('.console');
+  if (actionEl) {
+    const r = actionEl.getBoundingClientRect();
+    if (r.width > 10 && r.height > 10) {
+      out.push({
+        key: 'action',
+        text: t(guide.action),
+        x: Math.round(Math.min(vw - 16, Math.max(240, r.right))),
+        y: Math.round(Math.max(220, r.top - 16)),
+        align: 'right',
+        arrow: 'down',
+      });
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Translucent glass callouts pointing directly at the live controls on desktop,
+ * and a clean compact stack of glass chips on phones.
+ * Click anywhere or press Escape to dismiss.
+ */
+export function ExhibitGuideOverlay({
+  exhibitId,
+  open,
+  onClose,
+}: {
+  exhibitId: string;
+  open: boolean;
+  onClose: () => void;
+}) {
   const t = useT();
   const guide = exhibitGuides[exhibitId];
+  const [desktop, setDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 900 && window.innerHeight > 560 : true));
+  const [callouts, setCallouts] = useState<CalloutPos[]>([]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !guide) return;
+    const sync = () => {
+      const isDesk = window.innerWidth > 900 && window.innerHeight > 560;
+      setDesktop(isDesk);
+      if (isDesk) setCallouts(measureCallouts(guide, t));
+    };
+    const raf = requestAnimationFrame(sync);
+    window.addEventListener('resize', sync);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open, guide, t, onClose]);
 
   if (!open || !guide) return null;
 
   return (
-    <aside className="guide-card" role="region" aria-label={t(S.guideAria)}>
-      <div className="guide-card__head">
-        <h2 className="guide-card__title">{t(S.guideAria)}</h2>
-        <button type="button" className="guide-card__close" onClick={onClose} aria-label={t(S.close)}>
-          ×
-        </button>
-      </div>
-      <div className="guide-card__body">
-        <p className="guide-card__summary">{t(guide.summary)}</p>
-
-        <h3 className="guide-card__section">{t(S.guideTry)}</h3>
-        <ol className="guide-card__steps">
-          {guide.steps.map((step, i) => (
-            <li key={i}>{t(step)}</li>
+    <div
+      className="guide-overlay"
+      role="dialog"
+      aria-label={t(S.guideAria)}
+      onClick={onClose}
+    >
+      {desktop ? (
+        <>
+          {callouts.map((c) => (
+            <div
+              key={c.key}
+              className="glass-callout"
+              data-align={c.align}
+              data-arrow={c.arrow}
+              style={{ left: c.x, top: c.y }}
+            >
+              <span className="glass-callout__dot" aria-hidden="true" />
+              <span>{c.text}</span>
+            </div>
           ))}
-        </ol>
-
-        {guide.controls.length > 0 ? (
-          <>
-            <h3 className="guide-card__section">{t(S.guideControls)}</h3>
-            <dl className="guide-card__controls">
-              {guide.controls.map((c, i) => (
-                <div key={i} className="guide-card__control">
-                  <dt>{t(c.label)}</dt>
-                  <dd>{t(c.desc)}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        ) : null}
-      </div>
-    </aside>
+        </>
+      ) : (
+        <div className="guide-mobile-stack" onClick={(e) => e.stopPropagation()}>
+          <div className="glass-callout glass-callout--mobile">
+            <span className="glass-callout__dot" aria-hidden="true" />
+            <span>{t(guide.canvas)}</span>
+          </div>
+          {guide.formula ? (
+            <div className="glass-callout glass-callout--mobile">
+              <span className="glass-callout__dot" aria-hidden="true" />
+              <span>{t(guide.formula)}</span>
+            </div>
+          ) : null}
+          <div className="glass-callout glass-callout--mobile">
+            <span className="glass-callout__dot" aria-hidden="true" />
+            <span>{t(guide.controls)}</span>
+          </div>
+          <div className="glass-callout glass-callout--mobile">
+            <span className="glass-callout__dot" aria-hidden="true" />
+            <span>{t(guide.action)}</span>
+          </div>
+        </div>
+      )}
+      <p className="guide-overlay__dismiss">{t(S.guideCloseHint)}</p>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { intCodec, useUrlState } from '../../hooks/useUrlState';
 import { useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Toggle } from '../../ui/controls';
 import {
@@ -317,7 +318,7 @@ export default function HyperbolicPlane() {
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
             {t(L.presets)}
           </button>
           {menu ? (
@@ -346,12 +347,11 @@ export default function HyperbolicPlane() {
           {t(L.center)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <Toggle label={t(L.showEdges)} checked={showEdges} onChange={setShowEdges} />
         <p className="panel__status">
           {t(L.angleSum).replace('{deg}', String(hypDeg)).replace('{euc}', String(eucDeg))}
         </p>

@@ -6,6 +6,7 @@ import { lookAt, multiply, orbitEye, perspective, type Mat4 } from '../../gl/mat
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Lang, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -307,7 +308,7 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.motion)}>
-        <button type="button" className="hbtn" aria-pressed={mode === 'butterfly'} onClick={() => setMode(mode === 'butterfly' ? 'cloud' : 'butterfly')}>
+        <button type="button" className="hbtn hbtn--primary" aria-pressed={mode === 'butterfly'} onClick={() => setMode(mode === 'butterfly' ? 'cloud' : 'butterfly')}>
           {t(L.butterflies)}
         </button>
         <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
@@ -317,12 +318,11 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
           {t(L.restart)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <Toggle label={t(L.fixed)} checked={showFixed} onChange={setShowFixed} />
         <div className="panel__status">
           {mode === 'butterfly' ? (
             <div>
@@ -335,6 +335,7 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="explore">
         <Group title={t(L.rule)}>
+          <Toggle label={t(L.fixed)} checked={showFixed} onChange={setShowFixed} />
           <Slider label="σ (sigma)" value={sigma} min={1} max={30} step={0.1} onChange={setSigma} format={fmt2} />
           <Slider label="ρ (rho)" value={rho} min={0.5} max={60} step={0.1} onChange={setRho} format={fmt2} hint={t(L.rhoHint)} />
           <Slider label="β (beta)" value={beta} min={0.5} max={6} step={0.05} onChange={setBeta} format={fmt2} />

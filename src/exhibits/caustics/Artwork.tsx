@@ -6,7 +6,7 @@ import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
 import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { StageWidget } from '../../ui/StageWidget';
-import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
+import { ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
 import { CausticsSimulation, type CausticsPresetId } from './simulation';
 
 interface CausticsPreset {
@@ -331,7 +331,7 @@ export default function CausticsExhibit() {
             </div>
           ) : null}
         </div>
-        <button type="button" className="hbtn" onClick={triggerTwoDrops}>
+        <button type="button" className="hbtn hbtn--primary" onClick={triggerTwoDrops}>
           {t(L.twoDrops)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
@@ -339,7 +339,7 @@ export default function CausticsExhibit() {
         </button>
       </div>
 
-      <StageWidget title={t(L.sunWidgetTitle)} chipLabel={t(L.sunChip)}>
+      <StageWidget title={t(L.sunWidgetTitle)}>
         <Slider
           label={t(L.sunAngle)}
           value={sunAz}
@@ -366,48 +366,14 @@ export default function CausticsExhibit() {
       </StageWidget>
 
       <RoomSlot slot="understand">
-        <Slider
-          label={t(L.sunAngle)}
-          value={sunAz}
-          min={0}
-          max={Math.PI * 2}
-          step={0.05}
-          onChange={setSunAz}
-          format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
-        />
-        <Slider
-          label={t(L.sunTilt)}
-          value={sunTilt}
-          min={0}
-          max={0.55}
-          step={0.02}
-          onChange={setSunTilt}
-          format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
-        />
-        <ActionButton onClick={() => simRef.current?.clear()}>{t(L.stillBtn)}</ActionButton>
+        <p className="panel__status">
+          H = {formatNumber(depth, 2, lang)} · {t(L.sunAngle)} {Math.round((sunAz * 180) / Math.PI)}°
+        </p>
       </RoomSlot>
 
       <RoomSlot slot="explore">
         <Group title={t(L.groupExplore)}>
           <Toggle label={t(L.dispersionLabel)} checked={dispersion} onChange={setDispersion} />
-          <Slider
-            label={t(L.sunAngle)}
-            value={sunAz}
-            min={0}
-            max={Math.PI * 2}
-            step={0.05}
-            onChange={setSunAz}
-            format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
-          />
-          <Slider
-            label={t(L.sunTilt)}
-            value={sunTilt}
-            min={0}
-            max={0.55}
-            step={0.02}
-            onChange={setSunTilt}
-            format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
-          />
         </Group>
       </RoomSlot>
     </div>

@@ -6,7 +6,7 @@ import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
 import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { StageWidget } from '../../ui/StageWidget';
-import { ActionButton, ArtworkError, Choice, Group, Slider, Toggle } from '../../ui/controls';
+import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
 import { EBRU_PIGMENTS } from './math';
 import { FluidSimulation, type FluidLook, type FluidPresetId } from './simulation';
 
@@ -405,7 +405,7 @@ export default function FluidExhibit() {
         </div>
         <button
           type="button"
-          className="hbtn"
+          className="hbtn hbtn--primary"
           aria-pressed={combMode}
           onClick={() => setCombMode((c) => !c)}
         >
@@ -419,7 +419,7 @@ export default function FluidExhibit() {
         </button>
       </div>
 
-      <StageWidget title={t(L.paletteTitle)} chipLabel={t(L.paletteChip)}>
+      <StageWidget title={t(L.paletteTitle)}>
         <div className="swatch-row" role="group" aria-label={t(L.pigmentLabel)}>
           {EBRU_PIGMENTS.map((p, idx) => (
             <button
@@ -448,25 +448,9 @@ export default function FluidExhibit() {
       </StageWidget>
 
       <RoomSlot slot="understand">
-        <Choice
-          label={t(L.lookLabel)}
-          value={look}
-          onChange={setLook}
-          options={[
-            { value: 'ebru', label: t(L.lookEbru) },
-            { value: 'ink', label: t(L.lookInk) },
-          ]}
-        />
-        <Choice
-          label={t(L.pigmentLabel)}
-          value={String(pigmentIdx)}
-          onChange={(v) => setPigmentIdx(Number(v))}
-          options={EBRU_PIGMENTS.map((p, idx) => ({ value: String(idx), label: t(p.name) }))}
-        />
-        <div className="control-row">
-          <ActionButton onClick={pullPrintPng}>{t(L.pullPrint)}</ActionButton>
-          <ActionButton onClick={() => simRef.current?.clear()}>{t(L.clear)}</ActionButton>
-        </div>
+        <p className="panel__status">
+          {t(look === 'ebru' ? L.lookEbru : L.lookInk)} · ν = {formatNumber(viscosity, 4, lang)}
+        </p>
       </RoomSlot>
 
       <RoomSlot slot="explore">

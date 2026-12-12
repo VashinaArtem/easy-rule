@@ -88,8 +88,6 @@ void main() {
 }
 `;
 
-// Uniform satin porcelain — intentionally ONE color on both gl_FrontFacing sides
-// because a non-orientable surface has only ONE side!
 const SATIN_FS = `
 precision highp float;
 uniform float uAlpha;
@@ -97,7 +95,7 @@ varying vec3 vNormal;
 varying vec3 vViewPos;
 varying vec2 vUv;
 
-const vec3 PORCELAIN = vec3(0.9569, 0.9529, 0.9373); // #F4F3EF
+const vec3 PORCELAIN = vec3(0.9569, 0.9529, 0.9373);
 const vec3 SHADOW_TINT = vec3(0.84, 0.85, 0.88);
 
 void main() {
@@ -113,7 +111,6 @@ void main() {
   float d2 = max(dot(N, L2), 0.0);
   float bounce = max(dot(N, L3), 0.0);
 
-  // Subtle ceramic rib lines along r and theta so self-intersections read crisply
   float gR = abs(fract(vUv.y * 8.0) - 0.5);
   float gU = abs(fract(vUv.x * 18.0) - 0.5);
   float rib = 1.0 - 0.035 * (smoothstep(0.46, 0.50, gR) + smoothstep(0.47, 0.50, gU));
@@ -134,6 +131,13 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
+function phaseOf(s: number): 0 | 1 | 2 | 3 {
+  if (s >= 1.9) return 3;
+  if (s >= 0.92 && s <= 1.25) return 1;
+  if (s > 1.25) return 2;
+  return 0;
+}
+
 export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
   const t = useT();
   const lang = useLang();
@@ -146,13 +150,13 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
   const [width, setWidth] = useUrlState('w', preset.width, widthCodec);
   const [translucent, setTranslucent] = useUrlState('tr', preset.translucent, boolCodec);
   const [walking, setWalking] = useState(!reducedMotion);
-  const [loopS, setLoopS] = useState(0.18); // start with the brass normal arrow facing the viewer!
+  const [loopUi, setLoopUi] = useState(0.18);
+  const [phase, setPhase] = useState<0 | 1 | 2 | 3>(0);
   const [menu, setMenu] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef({ yaw: preset.yaw, pitch: preset.pitch });
-  const loopSRef = useRef(0);
-  loopSRef.current = loopS;
+  const loopSRef = useRef(0.18);
 
   const prevPresetRef = useRef(preset.id);
   if (prevPresetRef.current !== preset.id) {
@@ -171,8 +175,8 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     surfaceMat: THREE.ShaderMaterial;
     edgeLine: THREE.Line;
     trailLine: THREE.Line;
+    trailPositions: Float32Array;
     arrowGroup: THREE.Group;
-    baseDot: THREE.Mesh;
     startArrowGroup: THREE.Group;
   } | null>(null);
 
@@ -186,49 +190,30 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     const W = canvas.clientWidth || 1200;
     const H = canvas.clientHeight || 800;
     const z = compositionZone(W, H, sideOpenRef.current);
-    const offX = (z.x + z.w * 0.5) - W * 0.5;
-    const offY = (z.y + z.h * 0.5) - H * 0.5;
+    const offX = z.x + z.w * 0.5 - W * 0.5;
+    const offY = z.y + z.h * 0.5 - H * 0.5;
     tr.camera.position.z = W < H ? 9.2 : 6.2;
     tr.camera.setViewOffset(W, H, -offX, -offY, W, H);
     tr.group.rotation.set(camRef.current.pitch, camRef.current.yaw, 0);
     tr.renderer.render(tr.scene, tr.camera);
   };
 
-  // Update brass normal arrow + cobalt trail along the equator loop
+  // Pre-allocated trail buffer update — zero GC allocations per frame!
   const updateNormalArrow = (sVal: number) => {
     const tr = threeRef.current;
     if (!tr) return;
     const st = nonOrientableLoopState(sVal);
-    const p = new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]);
+    tr.arrowGroup.position.set(st.pos[0], st.pos[1], st.pos[2]);
     const n = new THREE.Vector3(st.normal[0], st.normal[1], st.normal[2]).normalize();
-    tr.arrowGroup.position.copy(p);
     tr.arrowGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
 
-    // Update cobalt trail line up to current sVal (capped at 1.0 full geometric loop)
-    const steps = 120;
-    const maxS = Math.max(0.005, Math.min(2, sVal));
-    const count = Math.max(2, Math.floor((Math.min(1, maxS) / 1) * steps) + 1);
-    const pts = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const si = (i / (count - 1)) * Math.min(1, maxS);
-      const q = nonOrientableLoopState(si);
-      // Lift trail a hair along normal to avoid z-fighting
-      pts[i * 3] = q.pos[0] + q.normal[0] * 0.012;
-      pts[i * 3 + 1] = q.pos[1] + q.normal[1] * 0.012;
-      pts[i * 3 + 2] = q.pos[2] + q.normal[2] * 0.012;
-    }
-    const oldG = tr.trailLine.geometry;
-    const newG = new THREE.BufferGeometry();
-    newG.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-    tr.trailLine.geometry = newG;
-    oldG.dispose();
+    const maxS = Math.min(1, Math.max(0.005, sVal));
+    const count = Math.max(2, Math.floor(maxS * 120) + 1);
+    tr.trailLine.geometry.setDrawRange(0, count);
     tr.trailLine.visible = sVal > 0.005;
-
-    // Ghost reference arrow at s = 0 so the 180° flip is unmistakable when s approaches 1!
     tr.startArrowGroup.visible = sVal > 0.06;
   };
 
-  // Initialize Three.js scene
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -244,7 +229,6 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     const group = new THREE.Group();
     scene.add(group);
 
-    // Satin porcelain Boy's surface
     const surfaceMat = new THREE.ShaderMaterial({
       vertexShader: SATIN_VS,
       fragmentShader: SATIN_FS,
@@ -256,21 +240,29 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     const surfaceMesh = new THREE.Mesh(new THREE.BufferGeometry(), surfaceMat);
     group.add(surfaceMesh);
 
-    // Cobalt boundary curve when cut open into a Möbius strip (w < 1)
     const edgeLine = new THREE.Line(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0x1f3fd1, transparent: true, opacity: 0.9 }),
     );
     group.add(edgeLine);
 
-    // Cobalt trail left behind by the gliding normal arrow
+    // Precompute the entire 121-point cobalt trail once and reveal via drawRange!
+    const trailSteps = 120;
+    const trailPositions = new Float32Array((trailSteps + 1) * 3);
+    for (let i = 0; i <= trailSteps; i++) {
+      const q = nonOrientableLoopState(i / trailSteps);
+      trailPositions[i * 3] = q.pos[0] + q.normal[0] * 0.012;
+      trailPositions[i * 3 + 1] = q.pos[1] + q.normal[1] * 0.012;
+      trailPositions[i * 3 + 2] = q.pos[2] + q.normal[2] * 0.012;
+    }
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
     const trailLine = new THREE.Line(
-      new THREE.BufferGeometry(),
+      trailGeo,
       new THREE.LineBasicMaterial({ color: 0x1f3fd1, transparent: true, opacity: 0.95 }),
     );
     group.add(trailLine);
 
-    // Helper to build a 3D brass normal arrow (length ~0.58)
     const makeArrow = (color: number, opacity: number) => {
       const g = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
@@ -294,11 +286,9 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     const fillLight = new THREE.AmbientLight(0xeeeae0, 1.1);
     scene.add(keyLight, fillLight);
 
-    // Active brass normal arrow (#B8913A)
     const arrowGroup = makeArrow(0xb8913a, 1.0);
     group.add(arrowGroup);
 
-    // Translucent reference arrow parked at s = 0 so viewer immediately sees 180° flip!
     const startArrowGroup = makeArrow(0x1f3fd1, 0.42);
     const s0 = nonOrientableLoopState(0);
     startArrowGroup.position.set(s0.pos[0], s0.pos[1], s0.pos[2]);
@@ -309,7 +299,6 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     startArrowGroup.visible = false;
     group.add(startArrowGroup);
 
-    // Soft studio contact shadow
     const shCanvas = document.createElement('canvas');
     shCanvas.width = 128;
     shCanvas.height = 128;
@@ -329,11 +318,10 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     shadow.position.y = -1.75;
     scene.add(shadow);
 
-    const baseDot = new THREE.Mesh();
     threeRef.current = {
       renderer, scene, camera, group,
-      surfaceMesh, surfaceMat, edgeLine, trailLine,
-      arrowGroup, baseDot, startArrowGroup,
+      surfaceMesh, surfaceMat, edgeLine, trailLine, trailPositions,
+      arrowGroup, startArrowGroup,
     };
 
     const syncSize = () => {
@@ -362,11 +350,10 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     };
   }, []);
 
-  // Rebuild Boy / Möbius geometry whenever width changes
   useEffect(() => {
     const tr = threeRef.current;
     if (!tr) return;
-    const data = buildBoyMesh(width, 52, 120);
+    const data = buildBoyMesh(width, 48, 108);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(data.normals, 3));
@@ -389,7 +376,6 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     renderScene();
   }, [width]);
 
-  // Update porcelain translucency
   useEffect(() => {
     const tr = threeRef.current;
     if (!tr) return;
@@ -400,29 +386,41 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     renderScene();
   }, [translucent]);
 
-  // Sync manual loopS slider
   useEffect(() => {
-    updateNormalArrow(loopS);
     renderScene();
-  }, [loopS, sideOpen]);
+  }, [sideOpen]);
 
-  // Animate normal arrow continuously along the 2-circuit non-orientable loop
+  // Animate Three.js directly in RAF (0 React re-renders per frame; sync UI only at ~4Hz!)
   useEffect(() => {
     if (!walking) return;
     let raf = 0;
     let last = performance.now();
+    let uiAcc = 0;
+    let lastPhase = phaseOf(loopSRef.current);
+
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const next = (loopSRef.current + dt * 0.22) % 2;
-      setLoopS(next);
+      loopSRef.current = (loopSRef.current + dt * 0.22) % 2;
+      updateNormalArrow(loopSRef.current);
+      renderScene();
+
+      const nextPhase = phaseOf(loopSRef.current);
+      if (nextPhase !== lastPhase) {
+        lastPhase = nextPhase;
+        setPhase(nextPhase);
+      }
+      uiAcc += dt;
+      if (uiAcc > 0.28) {
+        uiAcc = 0;
+        setLoopUi(loopSRef.current);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [walking]);
 
-  // Manual pointer orbit (no auto-rotation)
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
@@ -465,11 +463,11 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
   }, []);
 
   const loopStatus =
-    loopS >= 1.9
+    phase === 3
       ? t(L.statusRestored)
-      : loopS >= 0.92 && loopS <= 1.25
+      : phase === 1
         ? t(L.statusFlipped)
-        : loopS > 1.25
+        : phase === 2
           ? t(L.statusLoop2)
           : t(L.statusLoop1);
 
@@ -530,7 +528,7 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
         </button>
         <button
           type="button"
-          className="hbtn"
+          className="hbtn hbtn--primary"
           aria-pressed={walking}
           onClick={() => setWalking((w) => !w)}
         >
@@ -542,27 +540,6 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
       </div>
 
       <RoomSlot slot="understand">
-        <Slider
-          label={t(L.widthLabel)}
-          value={width}
-          min={0.18}
-          max={1.0}
-          step={0.02}
-          onChange={setWidth}
-          format={(v) => (v >= 0.99 ? 'ℝP²' : `${Math.round(v * 100)}%`)}
-        />
-        <Slider
-          label={t(L.loopPos)}
-          value={loopS}
-          min={0}
-          max={2}
-          step={0.01}
-          onChange={(v) => {
-            setWalking(false);
-            setLoopS(v);
-          }}
-          format={(v) => `${formatNumber(v, 2, lang)}×`}
-        />
         <p className="panel__status">{loopStatus}</p>
       </RoomSlot>
 
@@ -581,6 +558,22 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
             step={0.02}
             onChange={setWidth}
             format={(v) => (v >= 0.99 ? 'ℝP²' : `${Math.round(v * 100)}%`)}
+          />
+          <Slider
+            label={t(L.loopPos)}
+            value={loopUi}
+            min={0}
+            max={2}
+            step={0.01}
+            onChange={(v) => {
+              setWalking(false);
+              loopSRef.current = v;
+              setLoopUi(v);
+              setPhase(phaseOf(v));
+              updateNormalArrow(v);
+              renderScene();
+            }}
+            format={(v) => `${formatNumber(v, 2, lang)}×`}
           />
         </Group>
       </RoomSlot>

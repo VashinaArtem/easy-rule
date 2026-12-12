@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
@@ -14,6 +14,7 @@ import { F_RANGE, K_RANGE, presets } from './math';
 import { GrayScottSim } from './simulation';
 
 const LONG_SIDE = 960;
+const WARMUP_STEPS = 260;
 const fCodec = numberCodec(F_RANGE[0], F_RANGE[1], 4);
 const kCodec = numberCodec(K_RANGE[0], K_RANGE[1], 4);
 
@@ -23,8 +24,8 @@ const L: Record<string, Localized> = {
     en: 'Reaction and diffusion: patterns from the Gray–Scott rule. Draw with mouse or finger to add substance.',
   },
   hint: {
-    ru: 'Зажмите и ведите по полю — вы добавляете вещество. Двигайте точку на карте F–k.',
-    en: 'Press and drag across the field to add substance. Move the dot on the F–k map.',
+    ru: 'Зажмите и ведите по полю — вы добавляете вещество. Нажмите на точку карты F–k для нового узора.',
+    en: 'Press and drag across the field to add substance. Click any dot on the F–k map for a fresh pattern.',
   },
   atlasHint: {
     ru: 'Все узоры сразу: нажмите на любой понравившийся участок, чтобы вырастить его во весь экран.',
@@ -42,14 +43,9 @@ const L: Record<string, Localized> = {
   reseed: { ru: 'Новый посев', en: 'Reseed' },
   clear: { ru: 'Очистить', en: 'Clear' },
   mapTitle: { ru: 'Карта узоров (F, k)', en: 'Pattern map (F, k)' },
-  mapChip: { ru: 'Карта F–k', en: 'F–k map' },
   mapDragHint: {
-    ru: 'Тяните точку между зонами, чтобы превратить пятна в полосы или лабиринт.',
-    en: 'Drag the dot across zones to morph spots into stripes or mazes.',
-  },
-  mapHint: {
-    ru: 'Пунктир: выше него вещество v исчезает в смеси без диффузии.',
-    en: 'Dashed curve: above it, substance v vanishes without diffusion.',
+    ru: 'Клик по точке на кривой автоматически делает новый посев — узор вырастает заново без чёрного экрана.',
+    en: 'Clicking a spot on the curve automatically reseeds so the new pattern grows cleanly.',
   },
   brushTime: { ru: 'Кисть и время', en: 'Brush and time' },
   brushSize: { ru: 'Размер кисти', en: 'Brush size' },
@@ -84,6 +80,18 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
     live.current = { F, k, atlas, speed, radius, paused };
   }, [F, k, atlas, speed, radius, paused]);
 
+  /** Reseed and run a brief warmup so switching presets/map points never hits the absorbing black state. */
+  const reseedPattern = useCallback((nf: number, nk: number, nextAtlas = false) => {
+    const s = sim.current;
+    if (!s) return;
+    s.reset();
+    const steps = reducedMotion ? 900 : WARMUP_STEPS;
+    for (let i = 0; i < steps; i++) {
+      s.step({ F: nf, k: nk, atlas: nextAtlas, dt: 1 });
+    }
+    s.show();
+  }, [reducedMotion]);
+
   useEffect(() => {
     if (!menu) return;
     const close = (e: PointerEvent) => {
@@ -101,8 +109,8 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
     try {
       const s = new GrayScottSim(canvas, w, h);
       sim.current = s;
-      // Warm up so an organic coral relief is already growing on first paint.
-      const warm = reducedMotion ? 2400 : 500;
+      // Fast warmup so an organic coral relief is already growing on first paint.
+      const warm = reducedMotion ? 900 : WARMUP_STEPS;
       for (let i = 0; i < warm; i++) s.step({ F: live.current.F, k: live.current.k, atlas: live.current.atlas, dt: 1 });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -157,14 +165,17 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
     };
     const up = (e: globalThis.PointerEvent) => {
       if (pointer.current) pointer.current.down = false;
-      // In Atlas mode, a short tap picks that (F, k) point and switches to full-screen growth.
+      // In Atlas mode, a short tap picks that (F, k) point and reseeds cleanly into full screen.
       if (live.current.atlas && downClient && sim.current && Math.hypot(e.clientX - downClient.x, e.clientY - downClient.y) < 10) {
         const c = toCell(e.clientX, e.clientY);
         const cu = Math.min(1, Math.max(0, c.u));
         const cv = Math.min(1, Math.max(0, c.v));
+        const nf = F_RANGE[0] + cu * (F_RANGE[1] - F_RANGE[0]);
+        const nk = K_RANGE[0] + cv * (K_RANGE[1] - K_RANGE[0]);
         setAtlas(false);
-        setF(F_RANGE[0] + cu * (F_RANGE[1] - F_RANGE[0]));
-        setK(K_RANGE[0] + cv * (K_RANGE[1] - K_RANGE[0]));
+        setF(nf);
+        setK(nk);
+        reseedPattern(nf, nk, false);
       }
       downClient = null;
     };
@@ -178,7 +189,7 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
     };
-  }, [error, setAtlas, setF, setK]);
+  }, [error, reseedPattern, setAtlas, setF, setK]);
 
   useFrameLoop(canvasRef, () => {
     const s = sim.current;
@@ -272,6 +283,7 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
                     setAtlas(false);
                     setF(p.F);
                     setK(p.k);
+                    reseedPattern(p.F, p.k, false);
                     setMenu(false);
                   }}
                 >
@@ -281,14 +293,20 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
             </div>
           ) : null}
         </div>
-        <button type="button" className="hbtn" aria-pressed={atlas} onClick={() => setAtlas(!atlas)}>
+        <button
+          type="button"
+          className="hbtn hbtn--primary"
+          aria-pressed={atlas}
+          onClick={() => {
+            const next = !atlas;
+            setAtlas(next);
+            reseedPattern(F, k, next);
+          }}
+        >
           {t(L.atlas)}
         </button>
         <button type="button" className="hbtn" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
           {t(paused ? L.resume : L.pause)}
-        </button>
-        <button type="button" className="hbtn" onClick={() => sim.current?.reset()}>
-          {t(L.reseed)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
           {t(S.aboutBtn)}
@@ -296,7 +314,7 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
       </div>
 
       {!atlas ? (
-        <StageWidget title={t(L.mapTitle)} chipLabel={t(L.mapChip)} caption={t(L.mapDragHint)}>
+        <StageWidget title={t(L.mapTitle)} caption={t(L.mapDragHint)}>
           <FKMap
             F={F}
             k={k}
@@ -305,7 +323,14 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
               setF(nf);
               setK(nk);
             }}
+            onCommit={(nf, nk) => {
+              setAtlas(false);
+              reseedPattern(nf, nk, false);
+            }}
           />
+          <button type="button" className="stage-chip" onClick={() => reseedPattern(F, k, false)}>
+            {t(L.reseed)}
+          </button>
         </StageWidget>
       ) : null}
 

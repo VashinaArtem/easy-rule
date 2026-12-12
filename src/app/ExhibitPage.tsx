@@ -6,12 +6,14 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useT } from '../i18n/lang';
 import { S } from '../i18n/strings';
 import { ArtworkError } from '../ui/controls';
-import { ExhibitGuideCard, GuideButton } from '../ui/ExhibitGuide';
+import { ExhibitGuideOverlay, GuideButton } from '../ui/ExhibitGuide';
 import { FirstTouchCue } from '../ui/FirstTouchCue';
 import { LangSwitch } from '../ui/LangSwitch';
 import { NotFound } from './NotFound';
 import { RoomContext, type SheetTab } from './room';
 import { usePageMeta } from './usePageMeta';
+
+const DESKTOP_MQ = '(min-width: 901px) and (min-height: 561px)';
 
 const lazyCache = new Map<string, LazyExoticComponent<ComponentType<ArtworkProps>>>();
 function artworkFor(exhibit: OpenExhibit) {
@@ -121,7 +123,7 @@ function ArtworkStage({ exhibit }: { exhibit: OpenExhibit }) {
   );
 }
 
-/** Room styled with its hall's tokens: full-bleed canvas, compact label, side sheet (spec v2 §3.5). */
+/** Room styled with its hall's tokens: full-bleed canvas, unified collapsible Controls dock, clean About card, glass Guide. */
 function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   const hall = getHall(exhibit.hall)!;
   usePageMeta(exhibit.title, hall.id);
@@ -130,8 +132,19 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   const [hint, setHint] = useState<HTMLElement | null>(null);
   const [understand, setUnderstand] = useState<HTMLElement | null>(null);
   const [explore, setExplore] = useState<HTMLElement | null>(null);
+  const [dock, setDock] = useState<HTMLElement | null>(null);
   const [sheet, setSheetState] = useState<SheetTab | null>(null);
   const [guideOpen, setGuideOpenState] = useState(false);
+  const [dockOpen, setDockOpenState] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia(DESKTOP_MQ).matches : true,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const onChange = (e: MediaQueryListEvent) => setDockOpenState(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const setSheet = (tab: SheetTab | null) => {
     setSheetState(tab);
@@ -139,6 +152,10 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   };
   const setGuideOpen = (open: boolean) => {
     setGuideOpenState(open);
+    if (open) setSheetState(null);
+  };
+  const setDockOpen = (open: boolean) => {
+    setDockOpenState(open);
     if (open) setSheetState(null);
   };
 
@@ -149,13 +166,30 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [sheet]);
 
+  const isThumb = typeof window !== 'undefined' && Boolean((window as unknown as { __THUMB__?: boolean }).__THUMB__);
+
   return (
-    <RoomContext.Provider value={{ exhibit, rule, hint, understand, explore, sheet, setSheet, guideOpen, setGuideOpen }}>
+    <RoomContext.Provider
+      value={{
+        exhibit,
+        rule,
+        hint,
+        understand,
+        explore,
+        dock,
+        sheet,
+        setSheet,
+        guideOpen,
+        setGuideOpen,
+        dockOpen,
+        setDockOpen,
+      }}
+    >
       <div className="room" data-room="hall" data-sheet={sheet ?? 'none'} data-guide={guideOpen ? 'open' : 'closed'}>
         <RoomBar exhibit={exhibit} hall={hall} guideOpen={guideOpen} onToggleGuide={() => setGuideOpen(!guideOpen)} />
         <ArtworkStage exhibit={exhibit} />
         <FirstTouchCue exhibitId={exhibit.id} hidden={sheet !== null || guideOpen} />
-        <ExhibitGuideCard exhibitId={exhibit.id} open={guideOpen} onClose={() => setGuideOpen(false)} />
+
         <section className="hlabel" aria-labelledby="label-title">
           <h1 id="label-title" className="hlabel__title">
             {t(exhibit.title)}
@@ -163,18 +197,57 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
           <p className="hlabel__rule formula" translate="no" ref={setRule} />
           <p className="hlabel__hint" ref={setHint} aria-live="polite" />
         </section>
-        <aside className="sheet" hidden={!sheet} aria-label={t(sheet === 'explore' ? S.explore : S.understand)}>
-          <div className="sheet__tabs" role="tablist">
-            {(['understand', 'explore'] as const).map((tab) => (
-              <button key={tab} type="button" role="tab" aria-selected={sheet === tab} onClick={() => setSheet(tab)}>
-                {t(tab === 'understand' ? S.understand : S.explore)}
+
+        {/* Unified collapsible right-side Controls panel (all interactive widgets & explore parameters live here) */}
+        {!isThumb ? (
+          <aside
+            className="control-dock"
+            data-open={dockOpen}
+            hidden={sheet !== null}
+            aria-label={t(S.controlsBtn)}
+          >
+            {dockOpen ? (
+              <div className="control-dock__panel">
+                <div className="control-dock__head">
+                  <span className="control-dock__title">{t(S.controlsBtn)}</span>
+                  <button
+                    type="button"
+                    className="control-dock__min"
+                    onClick={() => setDockOpen(false)}
+                    aria-label={t(S.minimize)}
+                    title={t(S.minimize)}
+                  >
+                    −
+                  </button>
+                </div>
+                <div className="control-dock__body">
+                  <div className="control-dock__slot" ref={setDock} />
+                  <div className="control-dock__slot" ref={setExplore} />
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="control-dock__chip"
+                onClick={() => setDockOpen(true)}
+                aria-expanded="false"
+              >
+                <span className="control-dock__chip-dot" aria-hidden="true" />
+                <span>{t(S.controlsBtn)}</span>
               </button>
-            ))}
+            )}
+          </aside>
+        ) : null}
+
+        {/* Pure About sheet: story, author, what is happening right now (strictly above bottom console) */}
+        <aside className="sheet" hidden={!sheet} aria-label={t(S.aboutWork)}>
+          <div className="sheet__head">
+            <h2 className="sheet__title">{t(S.aboutBtn)}</h2>
             <button type="button" className="sheet__close" onClick={() => setSheet(null)} aria-label={t(S.close)}>
               ×
             </button>
           </div>
-          <div className="sheet__body" hidden={sheet !== 'understand'} role="tabpanel">
+          <div className="sheet__body">
             <p className="sheet__author">
               {t(exhibit.author)}
               {exhibit.year ? `, ${exhibit.year}` : ''}
@@ -183,10 +256,11 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
               <p key={i}>{t(p)}</p>
             ))}
             <p className="sheet__howto">{t(exhibit.howTo)}</p>
-            <div ref={setUnderstand} />
+            <div className="sheet__status" ref={setUnderstand} />
           </div>
-          <div className="sheet__body" hidden={sheet !== 'explore'} role="tabpanel" ref={setExplore} />
         </aside>
+
+        <ExhibitGuideOverlay exhibitId={exhibit.id} open={guideOpen} onClose={() => setGuideOpen(false)} />
       </div>
     </RoomContext.Provider>
   );

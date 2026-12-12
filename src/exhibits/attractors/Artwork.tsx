@@ -7,7 +7,7 @@ import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
 import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { StageWidget } from '../../ui/StageWidget';
-import { Choice, Group, Toggle } from '../../ui/controls';
+import { Group, Toggle } from '../../ui/controls';
 import {
   PRESETS,
   asinhTone,
@@ -34,17 +34,19 @@ const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
   lookInk: { ru: 'Бумага', en: 'Paper' },
   lookCharcoal: { ru: 'Уголь', en: 'Charcoal' },
-  family: { ru: 'Семейство', en: 'Family' },
   clifford: { ru: 'Клиффорд', en: 'Clifford' },
   dejong: { ru: 'Де Йонг', en: 'de Jong' },
   fadingTrails: { ru: 'Затухающие следы при движении', en: 'Fading trails while dragging' },
-  xyPad: { ru: 'Пэд a, b', en: 'a, b pad' },
-  padChip: { ru: 'Пэд a, b', en: 'Pad a, b' },
+  xyPad: { ru: 'Карта узоров (a, b)', en: 'Pattern map (a, b)' },
+  padCaption: {
+    ru: 'Золотые точки — живые аттракторы. Кликните по любой или ведите рядом с ней.',
+    en: 'Gold dots mark rich attractors. Click any dot or drag near it.',
+  },
   restorePreset: { ru: 'Вернуть узор', en: 'Restore pattern' },
   samplesCount: { ru: '{m} млн точек', en: '{m}M points' },
   collapsed: {
-    ru: 'Орбита схлопнулась в точку или цикл — сдвиньте a, b или выберите пресет.',
-    en: 'The orbit collapsed to a point or short cycle — nudge a, b or pick a preset.',
+    ru: 'Орбита схлопнулась в точку — нажмите на золотую точку справа или выберите пресет.',
+    en: 'The orbit collapsed — click a gold dot on the right or pick a preset.',
   },
   hint: {
     ru: 'Ведите по холсту, меняя a и b — шёлковая ткань перекладывается в реальном времени.',
@@ -59,12 +61,10 @@ function clamp(v: number, lo: number, hi: number): number {
 
 function buildPaletteLut(look: Look): Uint32Array {
   const lut = new Uint32Array(LUT_SIZE);
-  // Little-endian ABGR packing for ImageData Uint32Array view
   for (let i = 0; i < LUT_SIZE; i++) {
     const t = i / (LUT_SIZE - 1);
     let r: number, g: number, b: number;
     if (look === 'charcoal') {
-      // Charcoal #15120F -> Bone #E9E2D2 -> Ember #E3A857 in dense folds
       if (t < 0.65) {
         const u = t / 0.65;
         const e = Math.pow(u, 0.92);
@@ -78,7 +78,6 @@ function buildPaletteLut(look: Look): Uint32Array {
         b = 210 + (87 - 210) * u;
       }
     } else {
-      // Hall I print inversion: Paper #EDEFEB -> Ink #15171D
       const e = Math.pow(t, 0.95);
       r = 237 + (21 - 237) * e;
       g = 239 + (23 - 239) * e;
@@ -115,14 +114,12 @@ export default function Attractors() {
   const bufRef = useRef<Float32Array | null>(null);
   const gridRef = useRef(0);
 
-  // Orbit state
   const orbitRef = useRef({ x: 0.1, y: 0.1, total: 0, nonZero: 0 });
   const draggingRef = useRef(false);
 
   const lut = useMemo(() => buildPaletteLut(look), [look]);
   const params: AttractorParams = useMemo(() => ({ family, a, b, c, d }), [family, a, b, c, d]);
 
-  // Reset density histogram when parameters change (unless fading-trails mode while dragging)
   const prevKeyRef = useRef('');
   const paramKey = `${family}|${a.toFixed(4)}|${b.toFixed(4)}|${c.toFixed(4)}|${d.toFixed(4)}`;
 
@@ -150,7 +147,6 @@ export default function Attractors() {
     return () => ro.disconnect();
   }, []);
 
-  // Main accumulation & render loop
   useEffect(() => {
     let raf = 0;
     let active = true;
@@ -159,7 +155,6 @@ export default function Attractors() {
     if (prevKeyRef.current !== paramKey) {
       prevKeyRef.current = paramKey;
       if (fading && draggingRef.current) {
-        // Signed fading-trails mode: decay existing density instead of clearing
         for (let i = 0; i < buf.length; i++) buf[i] *= 0.62;
         orbitRef.current.total *= 0.62;
       } else {
@@ -192,7 +187,6 @@ export default function Attractors() {
         let y = st.y;
         const { family: fam, a: pa, b: pb, c: pc, d: pd } = params;
 
-        // Burn-in on fresh buffer
         if (st.total === 0) {
           x = 0.1;
           y = 0.1;
@@ -242,14 +236,12 @@ export default function Attractors() {
         st.total += batch;
         st.nonZero = nonZero;
 
-        // Detect collapsed orbit after first batch
         if (prevTotal === 0) {
           setCollapsed(nonZero < G * G * 0.004);
         }
         setSamplesM(st.total / 1_000_000);
       }
 
-      // Fixed-reference asinh tone map into ImageData
       const px32 = new Uint32Array(img.data.buffer);
       const normFactor = (G * G) / Math.max(1, st.total);
       const scaleIdx = LUT_SIZE - 1;
@@ -265,7 +257,6 @@ export default function Attractors() {
       }
       off.getContext('2d')!.putImageData(img, 0, 0);
 
-      // Blit centered into the composition zone
       const ctx = canvas.getContext('2d')!;
       const dpr = canvas.width / canvas.clientWidth;
       const W = canvas.clientWidth;
@@ -280,7 +271,6 @@ export default function Attractors() {
       const y0 = z.y + (z.h - side) * 0.5;
 
       if (look === 'ink') {
-        // Print plate on the charcoal table so light room chrome stays crisp
         const pad = Math.max(10, side * 0.035);
         ctx.fillStyle = PAPER;
         ctx.fillRect(x0 - pad, y0 - pad, side + pad * 2, side + pad * 2);
@@ -299,7 +289,6 @@ export default function Attractors() {
     };
   }, [params, paramKey, lut, look, sideOpen, fading]);
 
-  // Direct canvas drag acts as a smooth XY pad for (a, b)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -349,6 +338,15 @@ export default function Attractors() {
     setD(p.d);
   };
 
+  const switchFamily = (next: Family) => {
+    if (next === family) return;
+    const first = PRESETS.find((p) => p.family === next);
+    if (first) applyPreset(first);
+    else setFamily(next);
+  };
+
+  const familyPresets = useMemo(() => PRESETS.filter((p) => p.family === family), [family]);
+
   const stepP = (v: number, dir: 1 | -1, big: boolean) =>
     Number(clamp(v + dir * (big ? 0.1 : 0.01), PARAM_MIN, PARAM_MAX).toFixed(3));
 
@@ -378,7 +376,7 @@ export default function Attractors() {
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <div className="menu">
-          <button type="button" className="hbtn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
+          <button type="button" className="hbtn hbtn--primary" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((m) => !m)}>
             {t(L.presets)}
           </button>
           {menu ? (
@@ -409,7 +407,7 @@ export default function Attractors() {
           {t(look === 'charcoal' ? L.lookInk : L.lookCharcoal)}
         </button>
         {collapsed ? (
-          <button type="button" className="hbtn" onClick={() => applyPreset(PRESETS[0])}>
+          <button type="button" className="hbtn" onClick={() => applyPreset(familyPresets[0] ?? PRESETS[0])}>
             {t(L.restorePreset)}
           </button>
         ) : null}
@@ -418,35 +416,29 @@ export default function Attractors() {
         </button>
       </div>
 
-      <StageWidget title={t(L.xyPad)} chipLabel={t(L.padChip)}>
-        <XYPad a={a} b={b} label={t(L.xyPad)} onChange={(na, nb) => { setA(na); setB(nb); }} />
+      <StageWidget title={t(L.xyPad)} caption={t(L.padCaption)}>
+        <XYPad
+          a={a}
+          b={b}
+          spots={familyPresets.map((p) => ({ id: p.id, a: p.a, b: p.b, name: t(p.name), preset: p }))}
+          label={t(L.xyPad)}
+          onChange={(na, nb) => {
+            setA(na);
+            setB(nb);
+          }}
+          onSelectSpot={(p) => applyPreset(p)}
+        />
         <div className="stage-chip-row">
-          <button type="button" className="stage-chip" aria-pressed={family === 'clifford'} onClick={() => setFamily('clifford')}>
+          <button type="button" className="stage-chip" aria-pressed={family === 'clifford'} onClick={() => switchFamily('clifford')}>
             {t(L.clifford)}
           </button>
-          <button type="button" className="stage-chip" aria-pressed={family === 'dejong'} onClick={() => setFamily('dejong')}>
+          <button type="button" className="stage-chip" aria-pressed={family === 'dejong'} onClick={() => switchFamily('dejong')}>
             {t(L.dejong)}
           </button>
         </div>
       </StageWidget>
 
       <RoomSlot slot="understand">
-        <Choice
-          label={t(L.family)}
-          value={family}
-          onChange={setFamily}
-          options={[
-            { value: 'clifford', label: t(L.clifford) },
-            { value: 'dejong', label: t(L.dejong) },
-          ]}
-        />
-        {collapsed ? (
-          <div className="btn-row">
-            <button type="button" className="btn" onClick={() => applyPreset(PRESETS[0])}>
-              {t(L.restorePreset)}
-            </button>
-          </div>
-        ) : null}
         <p className="panel__status">
           {t(L.samplesCount).replace('{m}', formatNumber(samplesM, 1, lang))}
         </p>
@@ -464,13 +456,17 @@ export default function Attractors() {
 function XYPad({
   a,
   b,
+  spots,
   label,
   onChange,
+  onSelectSpot,
 }: {
   a: number;
   b: number;
+  spots: { id: string; a: number; b: number; name: string; preset: (typeof PRESETS)[number] }[];
   label: string;
   onChange: (a: number, b: number) => void;
+  onSelectSpot: (preset: (typeof PRESETS)[number]) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -485,8 +481,10 @@ function XYPad({
       Number((PARAM_MIN + v * (PARAM_MAX - PARAM_MIN)).toFixed(3)),
     );
   };
-  const px = ((a - PARAM_MIN) / (PARAM_MAX - PARAM_MIN)) * 100;
-  const py = (1 - (b - PARAM_MIN) / (PARAM_MAX - PARAM_MIN)) * 100;
+  const toPctX = (val: number) => ((val - PARAM_MIN) / (PARAM_MAX - PARAM_MIN)) * 100;
+  const toPctY = (val: number) => (1 - (val - PARAM_MIN) / (PARAM_MAX - PARAM_MIN)) * 100;
+  const px = toPctX(a);
+  const py = toPctY(b);
 
   return (
     <div
@@ -496,6 +494,7 @@ function XYPad({
       aria-valuetext={`a=${a.toFixed(2)}, b=${b.toFixed(2)}`}
       tabIndex={0}
       onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest('button')) return;
         dragging.current = true;
         e.currentTarget.setPointerCapture(e.pointerId);
         update(e);
@@ -511,29 +510,105 @@ function XYPad({
       }}
       style={{
         position: 'relative',
-        height: 118,
+        height: 142,
         border: '1px solid var(--line)',
-        background: 'color-mix(in srgb, var(--ink) 4%, transparent)',
+        background: 'color-mix(in srgb, var(--ink) 5%, transparent)',
         cursor: 'crosshair',
         touchAction: 'none',
+        overflow: 'hidden',
       }}
     >
       <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--line)' }} />
       <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, background: 'var(--line)' }} />
-      <span style={{ position: 'absolute', right: 6, bottom: 3, fontSize: '0.7rem', color: 'var(--ink-soft)', pointerEvents: 'none' }}>a →</span>
-      <span style={{ position: 'absolute', left: 6, top: 3, fontSize: '0.7rem', color: 'var(--ink-soft)', pointerEvents: 'none' }}>b ↑</span>
+
+      {/* Rich attractor spots: soft golden halo + clickable marker */}
+      {spots.map((s) => {
+        const sx = toPctX(s.a);
+        const sy = toPctY(s.b);
+        const near = Math.hypot(s.a - a, s.b - b) < 0.14;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            title={s.name}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectSpot(s.preset);
+            }}
+            style={{
+              position: 'absolute',
+              left: `${sx}%`,
+              top: `${sy}%`,
+              transform: 'translate(-50%, -50%)',
+              width: 24,
+              height: 24,
+              padding: 0,
+              border: 0,
+              borderRadius: '50%',
+              background: near
+                ? 'radial-gradient(circle, rgba(227,168,87,0.48) 0%, rgba(227,168,87,0) 70%)'
+                : 'radial-gradient(circle, rgba(227,168,87,0.3) 0%, rgba(227,168,87,0) 70%)',
+              cursor: 'pointer',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <span
+              style={{
+                width: near ? 8 : 6,
+                height: near ? 8 : 6,
+                borderRadius: '50%',
+                background: '#E3A857',
+                boxShadow: '0 0 0 1.5px rgba(21,18,15,0.65)',
+              }}
+            />
+          </button>
+        );
+      })}
+
+      {/* Compact short labels positioned cleanly without overlapping each other or axis */}
+      {spots.map((s, idx) => {
+        const shortName = s.name.includes('·') ? s.name.split('·').pop()!.trim() : s.name;
+        const sx = toPctX(s.a);
+        const sy = toPctY(s.b);
+        const below = idx % 2 === 1;
+        return (
+          <span
+            key={`${s.id}-lbl`}
+            style={{
+              position: 'absolute',
+              left: `${clamp(sx + (idx === 0 ? 6 : idx === 1 ? -6 : 0), 18, 84)}%`,
+              top: `${clamp(below ? sy + 12 : sy - 11, 10, 92)}%`,
+              transform: below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
+              fontSize: '0.62rem',
+              lineHeight: 1.1,
+              color: '#E3A857',
+              opacity: 0.92,
+              pointerEvents: 'none',
+              whiteSpace: 'nowrap',
+              textShadow: '0 1px 3px rgba(0,0,0,0.85)',
+            }}
+            aria-hidden="true"
+          >
+            {shortName}
+          </span>
+        );
+      })}
+
+      <span style={{ position: 'absolute', right: 6, bottom: 3, fontSize: '0.68rem', color: 'var(--ink-soft)', pointerEvents: 'none' }}>a →</span>
+      <span style={{ position: 'absolute', left: 6, bottom: 3, fontSize: '0.68rem', color: 'var(--ink-soft)', pointerEvents: 'none' }}>b ↑</span>
       <div
         style={{
           position: 'absolute',
           left: `${px}%`,
           top: `${py}%`,
-          width: 12,
-          height: 12,
-          marginLeft: -6,
-          marginTop: -6,
+          width: 11,
+          height: 11,
+          marginLeft: -5.5,
+          marginTop: -5.5,
           borderRadius: '50%',
-          background: 'var(--ui)',
-          border: '2px solid var(--ink)',
+          background: 'var(--ink)',
+          border: '2px solid var(--ui)',
           pointerEvents: 'none',
         }}
       />

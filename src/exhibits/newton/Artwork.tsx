@@ -6,6 +6,7 @@ import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { numberCodec, useUrlState, type Codec } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { ActionButton, ArtworkError, Group, Slider } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -280,7 +281,7 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.rootsTitle)}>
-        <button type="button" className="hbtn" disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
+        <button type="button" className="hbtn hbtn--primary" disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
           {t(L.addRoot)}
         </button>
         <button type="button" className="hbtn" disabled={roots.length <= 2} onClick={() => removeRoot()}>
@@ -290,7 +291,7 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
           {t(L.symmetric)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 

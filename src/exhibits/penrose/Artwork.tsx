@@ -7,6 +7,7 @@ import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { boolCodec, intCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { themes } from '../../theme/halls';
 import { ActionButton, Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
@@ -192,19 +193,18 @@ export default function PenroseArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{t(showArcs ? L.hintOn : L.hintOff)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.tiling)}>
-        <button type="button" className="hbtn" disabled={level >= MAX_LEVEL} onClick={() => changeLevel(level + 1)}>
+        <button type="button" className="hbtn hbtn--primary" disabled={level >= MAX_LEVEL} onClick={() => changeLevel(level + 1)}>
           {t(L.nextLevel)}
         </button>
         <button type="button" className="hbtn" aria-pressed={showArcs} onClick={() => setShowArcs(!showArcs)}>
           {t(L.showRule)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <Toggle label={t(L.showRule)} checked={showArcs} onChange={setShowArcs} />
         <div className="panel__status">
           <div>
             {t(L.counts)
@@ -218,6 +218,7 @@ export default function PenroseArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="explore">
         <Group title={t(L.tiling)}>
+          <Toggle label={t(L.showRule)} checked={showArcs} onChange={setShowArcs} />
           <Slider label={t(L.levelSlider)} value={level} min={0} max={MAX_LEVEL} step={1} onChange={changeLevel} />
           <div className="actions">
             <ActionButton

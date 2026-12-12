@@ -249,6 +249,17 @@ export default function Slices4D() {
       <div className="console" role="toolbar" aria-label={t(L.shape)}>
         <button
           type="button"
+          className="hbtn hbtn--primary"
+          aria-pressed={sweeping}
+          onClick={() => {
+            if (mode === 'projection') setMode('slice');
+            setSweeping((v) => !v);
+          }}
+        >
+          {t(sweeping ? L.sweepStop : L.sweepPlay)}
+        </button>
+        <button
+          type="button"
           className="hbtn"
           onClick={() => setShape(shape === 'cube' ? 'sphere' : 'cube')}
         >
@@ -267,7 +278,7 @@ export default function Slices4D() {
         </button>
       </div>
 
-      <StageWidget title={t(L.sliceWidgetTitle)} chipLabel={t(L.sliceChip)} caption={statusText}>
+      <StageWidget title={t(L.sliceWidgetTitle)} caption={statusText}>
         <Slider
           label="w"
           value={s}
@@ -280,19 +291,6 @@ export default function Slices4D() {
           }}
           format={(v) => formatNumber(v, 2, lang)}
         />
-        <div className="stage-chip-row">
-          <button
-            type="button"
-            className="stage-chip"
-            aria-pressed={sweeping}
-            onClick={() => {
-              if (mode === 'projection') setMode('slice');
-              setSweeping((v) => !v);
-            }}
-          >
-            {t(sweeping ? L.sweepStop : L.sweepPlay)}
-          </button>
-        </div>
         {shape === 'cube' ? (
           <div className="stage-chip-row">
             <button
@@ -336,28 +334,6 @@ export default function Slices4D() {
       </StageWidget>
 
       <RoomSlot slot="understand">
-        <Slider
-          label={t(L.passThrough)}
-          value={s}
-          min={-1.95}
-          max={1.95}
-          step={0.02}
-          onChange={setS}
-          format={(v) => formatNumber(v, 2, lang)}
-        />
-        {shape === 'cube' ? (
-          <div className="btn-row">
-            <button type="button" className="btn" onClick={() => { setDegXW(0); setDegYW(0); setDegZW(0); setS(0); }}>
-              {t(L.presetCube)}
-            </button>
-            <button type="button" className="btn" onClick={() => { setDegXW(45); setDegYW(45); setDegZW(0); setS(0); }}>
-              {t(L.presetPrism)}
-            </button>
-            <button type="button" className="btn" onClick={() => { setDegXW(45); setDegYW(35); setDegZW(30); setS(0); }}>
-              {t(L.presetOcta)}
-            </button>
-          </div>
-        ) : null}
         <p className="panel__status">{statusText}</p>
       </RoomSlot>
 

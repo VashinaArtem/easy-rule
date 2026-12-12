@@ -4,6 +4,7 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider } from '../../ui/controls';
 import { buildGyroidMesh, type GyroidMeshData } from './math';
@@ -485,36 +486,18 @@ export default function GyroidExhibit() {
         </div>
         <button
           type="button"
-          className="hbtn"
+          className="hbtn hbtn--primary"
           aria-pressed={isCut}
           onClick={() => setCutZ(isCut ? 1 : 0.22)}
         >
           {t(isCut ? L.fullBtn : L.sliceBtn)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
       <RoomSlot slot="understand">
-        <Slider
-          label={t(L.scaleLabel)}
-          value={zoom}
-          min={0.4}
-          max={2.4}
-          step={0.05}
-          onChange={setZoom}
-          format={(v) => `${formatNumber(v, 2, lang)}×`}
-        />
-        <Slider
-          label={t(L.cutPlane)}
-          value={cutZ}
-          min={-0.65}
-          max={1.0}
-          step={0.02}
-          onChange={setCutZ}
-          format={(v) => `${Math.round(((v + 1) * 50))}%`}
-        />
         <p className="panel__status">{t(L.noteApprox)}</p>
       </RoomSlot>
 
