@@ -47,6 +47,19 @@
   text-wrap: balance;
 }
 
+.hero__byline {
+  margin-top: clamp(0.65rem, 1.5vh, 1rem);
+  max-width: 28em;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+.hero__byline-name {
+  color: var(--ink);
+  font-weight: 500;
+}
+
 .hero__rule {
   display: flex;
   flex-wrap: wrap;
@@ -461,10 +474,39 @@
   color: var(--ink-soft);
 }
 
+.colophon__mast {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
 .colophon__name {
   font-family: var(--serif);
   font-size: var(--step-1);
   color: var(--ink);
+}
+
+.colophon__creator {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.colophon__creator-name {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.colophon__email {
+  color: var(--ui);
+  text-decoration: none;
+  font-family: var(--sans);
+  word-break: break-all;
+}
+
+.colophon__email:hover {
+  text-decoration: underline;
 }
 
 @media (max-width: 860px) {

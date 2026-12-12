@@ -19,6 +19,7 @@ export const S = {
   howTo: { ru: 'Как трогать', en: 'How to touch' },
   language: { ru: 'Язык', en: 'Language' },
   skip: { ru: 'К содержанию', en: 'Skip to content' },
+  creatorRole: { ru: 'Концепция и реализация', en: 'Concept and implementation' },
   retiredTitle: { ru: 'Этот экспонат больше не входит в выставку', en: 'This work is no longer part of the exhibition' },
   retiredLink: { ru: 'Перейти в зал', en: 'Go to hall' },
   cannotRun: { ru: 'Эта работа не может работать в вашем браузере.', en: 'This work cannot run in your browser.' },

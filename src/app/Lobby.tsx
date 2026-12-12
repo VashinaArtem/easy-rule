@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { exhibitsInHall, halls, openExhibits } from '../exhibits/registry';
 import { useLang, useT, type Lang } from '../i18n/lang';
 import { S } from '../i18n/strings';
+import { creatorEmail, creatorName } from '../site/creator';
 import { themes, type ThemeId } from '../theme/halls';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Hero } from './Hero';
@@ -102,7 +103,17 @@ export function Colophon() {
   return (
     <footer className="colophon">
       <div className="colophon__inner">
-        <p className="colophon__name">{t(S.site)}</p>
+        <div className="colophon__mast">
+          <p className="colophon__name">{t(S.site)}</p>
+          <p className="colophon__creator">
+            <span className="colophon__creator-name">{t(creatorName)}</span>
+            {creatorEmail ? (
+              <a className="colophon__email" href={`mailto:${creatorEmail}`}>
+                {creatorEmail}
+              </a>
+            ) : null}
+          </p>
+        </div>
         <p>
           {t({
             ru: 'Онлайн-выставка о красоте математики. Все изображения вычисляются в браузере через WebGL2 по описанным на этикетках формулам; приближения и ограничения точности указаны в документации проекта.',

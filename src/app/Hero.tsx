@@ -9,6 +9,7 @@ import { getPalette } from '../exhibits/escape-time/palettes';
 import { formatComplex } from '../exhibits/escape-time/format';
 import { useT } from '../i18n/lang';
 import { S } from '../i18n/strings';
+import { creatorName } from '../site/creator';
 
 const ink = getPalette('ink');
 const MAP_VIEW: PlaneView = { cx: -0.6, cy: 0, scale: 1.25 };
@@ -118,6 +119,14 @@ export function Hero() {
       <div className="hero__text">
         <p className="hero__kicker">{t({ ru: 'Выставка о красоте математики', en: 'An exhibition on the beauty of mathematics' })}</p>
         <h1 className="hero__title">{t(S.site)}</h1>
+        <p className="hero__byline">
+          {t(S.creatorRole)}
+          <span className="hero__byline-sep" aria-hidden="true">
+            {' '}
+            ·{' '}
+          </span>
+          <span className="hero__byline-name">{t(creatorName)}</span>
+        </p>
         <p className="hero__rule">
           <span className="formula" translate="no">
             z → z² + c
