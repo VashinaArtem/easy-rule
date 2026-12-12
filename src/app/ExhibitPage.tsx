@@ -6,6 +6,8 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useT } from '../i18n/lang';
 import { S } from '../i18n/strings';
 import { ArtworkError } from '../ui/controls';
+import { ExhibitGuideCard, GuideButton } from '../ui/ExhibitGuide';
+import { FirstTouchCue } from '../ui/FirstTouchCue';
 import { LangSwitch } from '../ui/LangSwitch';
 import { NotFound } from './NotFound';
 import { RoomContext, type SheetTab } from './room';
@@ -56,7 +58,17 @@ function Retired({ hall }: { hall: Hall }) {
   );
 }
 
-function RoomBar({ exhibit, hall }: { exhibit: OpenExhibit; hall: Hall }) {
+function RoomBar({
+  exhibit,
+  hall,
+  guideOpen,
+  onToggleGuide,
+}: {
+  exhibit: OpenExhibit;
+  hall: Hall;
+  guideOpen: boolean;
+  onToggleGuide: () => void;
+}) {
   const t = useT();
   const { prev, next } = neighbours(exhibit.id);
   return (
@@ -87,6 +99,7 @@ function RoomBar({ exhibit, hall }: { exhibit: OpenExhibit; hall: Hall }) {
             <span className="room__step-title">{t(S.endOfRoute)}</span>
           </Link>
         )}
+        <GuideButton open={guideOpen} onToggle={onToggleGuide} />
         <LangSwitch className="room__lang" />
       </nav>
     </header>
@@ -117,20 +130,32 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   const [hint, setHint] = useState<HTMLElement | null>(null);
   const [understand, setUnderstand] = useState<HTMLElement | null>(null);
   const [explore, setExplore] = useState<HTMLElement | null>(null);
-  const [sheet, setSheet] = useState<SheetTab | null>(null);
+  const [sheet, setSheetState] = useState<SheetTab | null>(null);
+  const [guideOpen, setGuideOpenState] = useState(false);
+
+  const setSheet = (tab: SheetTab | null) => {
+    setSheetState(tab);
+    if (tab !== null) setGuideOpenState(false);
+  };
+  const setGuideOpen = (open: boolean) => {
+    setGuideOpenState(open);
+    if (open) setSheetState(null);
+  };
 
   useEffect(() => {
     if (!sheet) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSheet(null);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSheetState(null);
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [sheet]);
 
   return (
-    <RoomContext.Provider value={{ exhibit, rule, hint, understand, explore, sheet, setSheet }}>
-      <div className="room" data-room="hall" data-sheet={sheet ?? 'none'}>
-        <RoomBar exhibit={exhibit} hall={hall} />
+    <RoomContext.Provider value={{ exhibit, rule, hint, understand, explore, sheet, setSheet, guideOpen, setGuideOpen }}>
+      <div className="room" data-room="hall" data-sheet={sheet ?? 'none'} data-guide={guideOpen ? 'open' : 'closed'}>
+        <RoomBar exhibit={exhibit} hall={hall} guideOpen={guideOpen} onToggleGuide={() => setGuideOpen(!guideOpen)} />
         <ArtworkStage exhibit={exhibit} />
+        <FirstTouchCue exhibitId={exhibit.id} hidden={sheet !== null || guideOpen} />
+        <ExhibitGuideCard exhibitId={exhibit.id} open={guideOpen} onClose={() => setGuideOpen(false)} />
         <section className="hlabel" aria-labelledby="label-title">
           <h1 id="label-title" className="hlabel__title">
             {t(exhibit.title)}

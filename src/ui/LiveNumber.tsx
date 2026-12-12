@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '../i18n/lang';
+import { S } from '../i18n/strings';
 
 export interface LiveTick {
   value: number;
@@ -36,6 +38,7 @@ const DRAG_PX_PER_RANGE = 520;
  * tap or Enter to type a value; arrow keys step.
  */
 export function LiveNumber({ value, min, max, scale = 'linear', onChange, format, label, valueText, step, parse, ticks, width }: LiveNumberProps) {
+  const translate = useT();
   const toT = (v: number) => (scale === 'log' ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min));
   const fromT = (t: number) => {
     const c = Math.min(1, Math.max(0, t));
@@ -175,6 +178,7 @@ export function LiveNumber({ value, min, max, scale = 'linear', onChange, format
         data-active={active}
         role="slider"
         tabIndex={0}
+        title={translate(S.liveNumberTitle)}
         aria-label={label}
         aria-valuemin={min}
         aria-valuemax={max}

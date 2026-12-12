@@ -4,11 +4,13 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { boolCodec, enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider, Toggle } from '../../ui/controls';
+import type { ArtworkProps } from '../types';
 import { buildBoyMesh, nonOrientableLoopState } from './math';
 
-type PresetId = 'boy' | 'mobius' | 'translucent';
+type PresetId = 'boy' | 'mobius' | 'opaque';
 
 interface BoyPreset {
   id: PresetId;
@@ -23,12 +25,12 @@ interface BoyPreset {
 const PRESETS: readonly BoyPreset[] = [
   {
     id: 'boy',
-    name: { ru: 'Поверхность Боя', en: 'Boy’s surface' },
-    note: { ru: 'замкнутая, односторонняя (w = 1)', en: 'closed, one-sided (w = 1)' },
+    name: { ru: 'Поверхность Боя (прозрачная)', en: 'Boy’s surface (translucent)' },
+    note: { ru: 'видны три листа и стрелка внутри', en: 'reveals inner sheets and the arrow' },
     width: 1.0,
-    translucent: false,
-    yaw: 0.52,
-    pitch: 0.32,
+    translucent: true,
+    yaw: 0.72,
+    pitch: 0.28,
   },
   {
     id: 'mobius',
@@ -40,34 +42,35 @@ const PRESETS: readonly BoyPreset[] = [
     pitch: 0.48,
   },
   {
-    id: 'translucent',
-    name: { ru: 'Сквозь тройную точку', en: 'Translucent porcelain' },
-    note: { ru: 'видны три листа внутри', en: 'reveals the inner triple point' },
+    id: 'opaque',
+    name: { ru: 'Плотный фарфор', en: 'Opaque porcelain' },
+    note: { ru: 'сплошная атласная глазурь (w = 1)', en: 'solid satin glaze (w = 1)' },
     width: 1.0,
-    translucent: true,
-    yaw: 0.72,
-    pitch: 0.25,
+    translucent: false,
+    yaw: 0.52,
+    pitch: 0.32,
   },
 ];
 
-const presetCodec = enumCodec<PresetId>(['boy', 'mobius', 'translucent']);
+const presetCodec = enumCodec<PresetId>(['boy', 'mobius', 'opaque']);
 const widthCodec = numberCodec(0.18, 1.0, 2);
 
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
-  walk: { ru: 'Стрелка', en: 'Walk normal' },
-  stop: { ru: 'Стоп', en: 'Stop' },
-  more: { ru: 'Ещё', en: 'More' },
+  walk: { ru: 'Пустить стрелку', en: 'Walk normal' },
+  stop: { ru: 'Пауза стрелки', en: 'Pause arrow' },
+  translucentBtn: { ru: 'Прозрачность', en: 'Translucent' },
   widthLabel: { ru: 'Ширина ленты', en: 'Strip width' },
   translucentLabel: { ru: 'Полупрозрачный фарфор', en: 'Translucent porcelain' },
   loopPos: { ru: 'Положение стрелки', en: 'Normal position' },
   hint: {
-    ru: 'Вращайте фарфоровую скульптуру. Нажмите «Стрелка»: за один круг нормаль переворачивается, за два — возвращается.',
-    en: 'Drag to orbit the porcelain. Press “Walk normal”: 1 loop flips the arrow upside down, 2 loops restore it.',
+    ru: 'Вращайте фарфор и следите за латунной стрелкой: за 1 круг она переворачивается вверх ногами.',
+    en: 'Orbit the porcelain and follow the brass arrow: 1 loop flips it upside down.',
   },
-  statusZero: { ru: 'Старт · нормаль наружу', en: 'Start · normal outward' },
-  statusFlipped: { ru: '1 круг пройден · та же точка, нормаль перевёрнута!', en: '1 loop complete · same point, normal flipped!' },
-  statusRestored: { ru: '2 круга пройдены · нормаль вернулась в исходную сторону', en: '2 loops complete · normal restored' },
+  statusLoop1: { ru: 'Круг 1 из 2 · латунная стрелка обходит поверхность внутри', en: 'Loop 1 of 2 · brass normal traveling around the surface' },
+  statusFlipped: { ru: '1 круг пройден · та же точка, но стрелка перевёрнута вверх ногами!', en: '1 loop complete · same point, normal arrow is upside down!' },
+  statusLoop2: { ru: 'Круг 2 из 2 · стрелка возвращается в исходную сторону', en: 'Loop 2 of 2 · arrow returning to its starting orientation' },
+  statusRestored: { ru: '2 круга пройдены · стрелка вернулась в исходное положение', en: '2 loops complete · normal arrow restored' },
   groupExplore: { ru: 'Топология и материал', en: 'Topology & porcelain' },
 } as const satisfies Record<string, Text>;
 
@@ -131,7 +134,7 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
-export default function BoyExhibit() {
+export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
   const t = useT();
   const lang = useLang();
   const room = useRoom();
@@ -142,7 +145,7 @@ export default function BoyExhibit() {
 
   const [width, setWidth] = useUrlState('w', preset.width, widthCodec);
   const [translucent, setTranslucent] = useUrlState('tr', preset.translucent, boolCodec);
-  const [walking, setWalking] = useState(false);
+  const [walking, setWalking] = useState(!reducedMotion);
   const [loopS, setLoopS] = useState(0.18); // start with the brass normal arrow facing the viewer!
   const [menu, setMenu] = useState(false);
 
@@ -403,7 +406,7 @@ export default function BoyExhibit() {
     renderScene();
   }, [loopS, sideOpen]);
 
-  // Animate normal arrow along the non-orientable loop (2 full circuits = 12s)
+  // Animate normal arrow continuously along the 2-circuit non-orientable loop
   useEffect(() => {
     if (!walking) return;
     let raf = 0;
@@ -411,12 +414,7 @@ export default function BoyExhibit() {
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const next = loopSRef.current + dt * 0.24;
-      if (next >= 2) {
-        setLoopS(2);
-        setWalking(false);
-        return;
-      }
+      const next = (loopSRef.current + dt * 0.22) % 2;
       setLoopS(next);
       raf = requestAnimationFrame(tick);
     };
@@ -467,11 +465,13 @@ export default function BoyExhibit() {
   }, []);
 
   const loopStatus =
-    loopS >= 1.96
+    loopS >= 1.9
       ? t(L.statusRestored)
-      : loopS >= 0.94 && loopS <= 1.12
+      : loopS >= 0.92 && loopS <= 1.25
         ? t(L.statusFlipped)
-        : t(L.statusZero);
+        : loopS > 1.25
+          ? t(L.statusLoop2)
+          : t(L.statusLoop1);
 
   return (
     <div className="art">
@@ -493,7 +493,7 @@ export default function BoyExhibit() {
         </span>
       </RoomSlot>
 
-      <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
+      <RoomSlot slot="hint">{walking ? loopStatus : t(L.hint)}</RoomSlot>
 
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <div className="menu">
@@ -523,20 +523,21 @@ export default function BoyExhibit() {
         <button
           type="button"
           className="hbtn"
+          aria-pressed={translucent}
+          onClick={() => setTranslucent(!translucent)}
+        >
+          {t(L.translucentBtn)}
+        </button>
+        <button
+          type="button"
+          className="hbtn"
           aria-pressed={walking}
-          onClick={() => {
-            if (walking) {
-              setWalking(false);
-            } else {
-              if (loopS >= 1.96) setLoopS(0);
-              setWalking(true);
-            }
-          }}
+          onClick={() => setWalking((w) => !w)}
         >
           {t(walking ? L.stop : L.walk)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 

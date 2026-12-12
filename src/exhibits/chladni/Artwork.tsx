@@ -5,6 +5,7 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { boolCodec, enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, tr, useLang, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
@@ -34,8 +35,8 @@ import { ChladniSim, pickPlate, plateCamera, projectPlate, type Camera } from '.
 
 const L = {
   hint: {
-    ru: 'Меняйте частоту. Там, где пластина почти неподвижна, остаётся песок.',
-    en: 'Change the frequency. Sand stays where the plate barely moves.',
+    ru: 'Ведите по полосе частот внизу к золотым засечкам или перетащите шпильку на пластине.',
+    en: 'Slide the frequency bar below to gold ticks or drag the brass pin on the plate.',
   },
   hintSound: {
     ru: 'Включите звук: вы услышите ту же частоту, на которой дрожит пластина.',
@@ -53,9 +54,8 @@ const L = {
   pause: { ru: 'Пауза', en: 'Pause' },
   play: { ru: 'Продолжить', en: 'Resume' },
   scatter: { ru: 'Рассыпать песок', en: 'Pour fresh sand' },
-  resonance: { ru: 'Резонанс', en: 'Resonance' },
+  resonance: { ru: 'К резонансу', en: 'Next resonance' },
   presets: { ru: 'Пресеты', en: 'Presets' },
-  more: { ru: 'Подробнее', en: 'More' },
   source: { ru: 'Точка возбуждения', en: 'Drive point' },
   sourceHelp: { ru: 'Стрелки двигают шпильку, Shift — быстрее', en: 'Arrow keys move the pin, Shift moves faster' },
   showVib: { ru: 'Показать колебание (замедлено)', en: 'Show the vibration (slowed down)' },
@@ -383,6 +383,7 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
         ref={studRef}
         type="button"
         className="chladni__stud"
+        data-untouched={!touched || undefined}
         aria-label={`${t(L.source)}: x ${formatNumber(sx, 2, lang)}, y ${formatNumber(sy, 2, lang)}. ${t(L.sourceHelp)}`}
         onPointerDown={onStudPointerDown}
         onPointerMove={onStudPointerMove}
@@ -453,7 +454,7 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
           ) : null}
         </div>
         <button type="button" className="hbtn" aria-expanded={!!room.sheet} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 

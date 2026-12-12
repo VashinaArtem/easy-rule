@@ -25,6 +25,34 @@
   outline: none;
 }
 
+@keyframes studBeacon {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.chladni__stud[data-untouched='true']::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1.5px solid #c9a35e;
+  pointer-events: none;
+  animation: studBeacon 2.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chladni__stud[data-untouched='true']::after {
+    animation: none;
+    opacity: 0.55;
+  }
+}
+
 .chladni__rule {
   font-family: var(--serif);
   font-style: italic;

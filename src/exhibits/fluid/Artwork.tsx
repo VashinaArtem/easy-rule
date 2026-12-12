@@ -3,7 +3,9 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import { ActionButton, ArtworkError, Choice, Group, Slider, Toggle } from '../../ui/controls';
 import { EBRU_PIGMENTS } from './math';
 import { FluidSimulation, type FluidLook, type FluidPresetId } from './simulation';
@@ -47,15 +49,17 @@ const viscCodec = numberCodec(0.0001, 0.01, 4);
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
   comb: { ru: 'Гребень', en: 'Comb' },
-  more: { ru: 'Ещё', en: 'More' },
+  pullPrintShort: { ru: 'Оттиск', en: 'Save PNG' },
+  paletteTitle: { ru: 'Палитра и вода', en: 'Pigments & basin' },
+  paletteChip: { ru: 'Цвета', en: 'Colors' },
   lookLabel: { ru: 'Материал', en: 'Medium' },
   lookEbru: { ru: 'Эбру', en: 'Ebru' },
-  lookInk: { ru: 'Чернила в воде', en: 'Ink in water' },
+  lookInk: { ru: 'Вода', en: 'Deep water' },
   pigmentLabel: { ru: 'Пигмент', en: 'Pigment' },
   brushSize: { ru: 'Размер кисти', en: 'Brush size' },
   fadeLabel: { ru: 'Постепенное затухание красителя', en: 'Gradual dye fade' },
   pullPrint: { ru: 'Снять оттиск (PNG)', en: 'Pull print (PNG)' },
-  clear: { ru: 'Чистая вода', en: 'Clear basin' },
+  clear: { ru: 'Очистить', en: 'Clear' },
   viscLabel: { ru: 'вязкость ν', en: 'viscosity ν' },
   hintBrush: {
     ru: 'Нажмите, чтобы уронить каплю пигмента; тяните, чтобы закрутить поток. Включите «Гребень» для узора эбру.',
@@ -407,10 +411,41 @@ export default function FluidExhibit() {
         >
           {t(L.comb)}
         </button>
+        <button type="button" className="hbtn" onClick={pullPrintPng}>
+          {t(L.pullPrintShort)}
+        </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
+
+      <StageWidget title={t(L.paletteTitle)} chipLabel={t(L.paletteChip)}>
+        <div className="swatch-row" role="group" aria-label={t(L.pigmentLabel)}>
+          {EBRU_PIGMENTS.map((p, idx) => (
+            <button
+              key={p.id}
+              type="button"
+              className="swatch"
+              style={{ background: p.hex }}
+              aria-label={t(p.name)}
+              title={t(p.name)}
+              aria-pressed={pigmentIdx === idx}
+              onClick={() => setPigmentIdx(idx)}
+            />
+          ))}
+        </div>
+        <div className="stage-chip-row">
+          <button type="button" className="stage-chip" aria-pressed={look === 'ebru'} onClick={() => setLook('ebru')}>
+            {t(L.lookEbru)}
+          </button>
+          <button type="button" className="stage-chip" aria-pressed={look === 'ink'} onClick={() => setLook('ink')}>
+            {t(L.lookInk)}
+          </button>
+          <button type="button" className="stage-chip" onClick={() => simRef.current?.clear()}>
+            {t(L.clear)}
+          </button>
+        </div>
+      </StageWidget>
 
       <RoomSlot slot="understand">
         <Choice

@@ -4,8 +4,10 @@ import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { boolCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { ActionButton, ArtworkError, Group, Slider } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import type { ArtworkProps } from '../types';
 import { FKMap } from './FKMap';
 import { F_RANGE, K_RANGE, presets } from './math';
@@ -21,24 +23,30 @@ const L: Record<string, Localized> = {
     en: 'Reaction and diffusion: patterns from the Gray–Scott rule. Draw with mouse or finger to add substance.',
   },
   hint: {
-    ru: 'Рисуйте по полю, чтобы добавить вещество. Тяните F и k в формуле.',
-    en: 'Draw on the field to add substance. Drag F and k in the formula.',
+    ru: 'Зажмите и ведите по полю — вы добавляете вещество. Двигайте точку на карте F–k.',
+    en: 'Press and drag across the field to add substance. Move the dot on the F–k map.',
   },
   atlasHint: {
-    ru: 'Ведите по картине, чтобы увидеть F и k в точке.',
-    en: 'Move over the picture to see F and k at that point.',
+    ru: 'Все узоры сразу: нажмите на любой понравившийся участок, чтобы вырастить его во весь экран.',
+    en: 'All patterns at once: tap any region you like to grow it full screen.',
   },
-  underCursor: { ru: 'Под курсором', en: 'Under cursor' },
+  atlasAxisX: { ru: '← меньше подпитки F · больше подпитки F →', en: '← lower feed F · higher feed F →' },
+  atlasAxisY: { ru: 'распад k ↑', en: 'kill rate k ↑' },
+  underCursor: { ru: 'Точка карты', en: 'Map point' },
   fLabel: { ru: 'Подпитка F', en: 'Feed rate F' },
   kLabel: { ru: 'Распад k', en: 'Kill rate k' },
-  patterns: { ru: 'Узоры', en: 'Patterns' },
-  atlas: { ru: 'Атлас', en: 'Atlas' },
+  patterns: { ru: 'Готовые узоры', en: 'Presets' },
+  atlas: { ru: 'Все узоры', en: 'All patterns' },
   pause: { ru: 'Пауза', en: 'Pause' },
   resume: { ru: 'Продолжить', en: 'Resume' },
-  reseed: { ru: 'Заново', en: 'Reseed' },
+  reseed: { ru: 'Новый посев', en: 'Reseed' },
   clear: { ru: 'Очистить', en: 'Clear' },
-  more: { ru: 'Подробнее', en: 'More' },
-  mapTitle: { ru: 'Карта параметров F и k', en: 'F and k parameter map' },
+  mapTitle: { ru: 'Карта узоров (F, k)', en: 'Pattern map (F, k)' },
+  mapChip: { ru: 'Карта F–k', en: 'F–k map' },
+  mapDragHint: {
+    ru: 'Тяните точку между зонами, чтобы превратить пятна в полосы или лабиринт.',
+    en: 'Drag the dot across zones to morph spots into stripes or mazes.',
+  },
   mapHint: {
     ru: 'Пунктир: выше него вещество v исчезает в смеси без диффузии.',
     en: 'Dashed curve: above it, substance v vanishes without diffusion.',
@@ -121,9 +129,11 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
   useEffect(() => {
     const el = canvasRef.current;
     if (!el || error) return;
+    let downClient: { x: number; y: number } | null = null;
     const down = (e: globalThis.PointerEvent) => {
       if (!sim.current) return;
       el.setPointerCapture(e.pointerId);
+      downClient = { x: e.clientX, y: e.clientY };
       const c = toCell(e.clientX, e.clientY);
       pointer.current = { x: c.x, y: c.y, px: c.x, py: c.y, down: true };
     };
@@ -145,8 +155,18 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
         }
       }
     };
-    const up = () => {
+    const up = (e: globalThis.PointerEvent) => {
       if (pointer.current) pointer.current.down = false;
+      // In Atlas mode, a short tap picks that (F, k) point and switches to full-screen growth.
+      if (live.current.atlas && downClient && sim.current && Math.hypot(e.clientX - downClient.x, e.clientY - downClient.y) < 10) {
+        const c = toCell(e.clientX, e.clientY);
+        const cu = Math.min(1, Math.max(0, c.u));
+        const cv = Math.min(1, Math.max(0, c.v));
+        setAtlas(false);
+        setF(F_RANGE[0] + cu * (F_RANGE[1] - F_RANGE[0]));
+        setK(K_RANGE[0] + cv * (K_RANGE[1] - K_RANGE[0]));
+      }
+      downClient = null;
     };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
@@ -158,7 +178,7 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
     };
-  }, [error]);
+  }, [error, setAtlas, setF, setK]);
 
   useFrameLoop(canvasRef, () => {
     const s = sim.current;
@@ -191,6 +211,12 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
   return (
     <div className="art">
       <canvas ref={canvasRef} className="art-canvas art-canvas--paint" role="img" aria-label={t(L.aria)} />
+      {atlas ? (
+        <div className="atlas-overlay" aria-hidden="true">
+          <span className="atlas-axis atlas-axis--x">{t(L.atlasAxisX)}</span>
+          <span className="atlas-axis atlas-axis--y">{t(L.atlasAxisY)}</span>
+        </div>
+      ) : null}
 
       <RoomSlot slot="rule">
         <span>F = </span>
@@ -265,12 +291,12 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
           {t(L.reseed)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
-      <RoomSlot slot="understand">
-        <Group title={t(L.mapTitle)}>
+      {!atlas ? (
+        <StageWidget title={t(L.mapTitle)} chipLabel={t(L.mapChip)} caption={t(L.mapDragHint)}>
           <FKMap
             F={F}
             k={k}
@@ -280,8 +306,10 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
               setK(nk);
             }}
           />
-          <p className="slider__hint">{t(L.mapHint)}</p>
-        </Group>
+        </StageWidget>
+      ) : null}
+
+      <RoomSlot slot="understand">
         <p className="panel__status">{t(L.reliefNote)}</p>
       </RoomSlot>
 

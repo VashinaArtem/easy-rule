@@ -19,6 +19,8 @@ interface Props {
   onChange: (F: number, k: number) => void;
 }
 
+const LABELED_IDS = new Set(['mitosis', 'coral', 'maze', 'stripes']);
+
 /** A plane of the two rule parameters: drag the point to move through all patterns. */
 export function FKMap({ F, k, onChange }: Props) {
   const t = useT();
@@ -62,9 +64,21 @@ export function FKMap({ F, k, onChange }: Props) {
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         <polyline points={curve} className="fkmap__curve" vectorEffect="non-scaling-stroke" />
         {presets.map((p) => (
-          <circle key={p.id} cx={fx(p.F)} cy={ky(p.k)} r={1} className="fkmap__preset" />
+          <circle key={p.id} cx={fx(p.F)} cy={ky(p.k)} r={LABELED_IDS.has(p.id) ? 1.5 : 1} className="fkmap__preset" />
         ))}
       </svg>
+      {presets
+        .filter((p) => LABELED_IDS.has(p.id))
+        .map((p) => (
+          <span
+            key={p.id}
+            className="fkmap__zone"
+            style={{ left: `${(fx(p.F) / W) * 100}%`, top: `${(ky(p.k) / H) * 100}%` }}
+            aria-hidden="true"
+          >
+            {t(p.name)}
+          </span>
+        ))}
       <span className="fkmap__point" style={{ left: `${(fx(F) / W) * 100}%`, top: `${(ky(k) / H) * 100}%` }} aria-hidden="true" />
       <span className="fkmap__axis fkmap__axis--x" aria-hidden="true">
         F →

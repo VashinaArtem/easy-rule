@@ -6,8 +6,10 @@ import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { enumCodec, numberCodec, useUrlState, type Codec } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { ActionButton, ArtworkError, Choice, Group, Slider } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import type { ArtworkProps } from '../types';
 import { autoIterations, mandelbrot } from '../escape-time/math';
 import { formatComplex, formatZoom } from '../escape-time/format';
@@ -38,18 +40,20 @@ const L: Record<string, Localized> = {
   reLabel: { ru: 'Действительная часть c', en: 'Real part of c' },
   imLabel: { ru: 'Мнимая часть c', en: 'Imaginary part of c' },
   connectedHint: {
-    ru: 'c внутри множества Мандельброта — узор связный.',
-    en: 'c lies inside the Mandelbrot set — the pattern is connected.',
+    ru: 'c внутри множества Мандельброта — узор связный. Двигайте точку на карте.',
+    en: 'c is inside the Mandelbrot set — connected pattern. Drag the dot on the map.',
   },
   dustHint: {
-    ru: 'c снаружи множества Мандельброта — узор рассыпается в пыль.',
-    en: 'c lies outside the Mandelbrot set — the pattern breaks into dust.',
+    ru: 'c снаружи множества Мандельброта — узор рассыпался в пыль. Подвиньте точку к границе.',
+    en: 'c is outside the Mandelbrot set — dust pattern. Drag the dot toward the boundary.',
   },
-  walk: { ru: 'Прогулка по границе', en: 'Walk boundary' },
-  walkAnim: { ru: 'Прогулка по границе (анимация)', en: 'Walk boundary (animation)' },
+  connectedShort: { ru: 'Внутри · узор цельный', en: 'Inside · connected' },
+  dustShort: { ru: 'Снаружи · пыль', en: 'Outside · dust' },
+  walk: { ru: 'Авто-прогулка', en: 'Auto-walk' },
+  walkAnim: { ru: 'Авто-прогулка (анимация)', en: 'Auto-walk (animation)' },
   patterns: { ru: 'Узоры', en: 'Patterns' },
-  more: { ru: 'Подробнее', en: 'More' },
-  mapTitle: { ru: 'Выбрать c на карте', en: 'Choose c on the map' },
+  mapTitle: { ru: 'Карта Мандельброта (c)', en: 'Mandelbrot map (c)' },
+  mapChip: { ru: 'Карта c', en: 'Map c' },
   mapAria: {
     ru: 'Карта множества Мандельброта: выберите c. Стрелки сдвигают точку.',
     en: 'Mandelbrot set map: pick c. Arrow keys move the point.',
@@ -239,14 +243,15 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
           ) : null}
         </div>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
+      <StageWidget title={t(L.mapTitle)} chipLabel={t(L.mapChip)} caption={t(connected ? L.connectedShort : L.dustShort)}>
+        <MiniFractal kind="mandelbrot" view={MAP} palette={palette} label={t(L.mapAria)} onPick={pick} marker={c} />
+      </StageWidget>
+
       <RoomSlot slot="understand">
-        <Group title={t(L.mapTitle)}>
-          <MiniFractal kind="mandelbrot" view={MAP} palette={palette} label={t(L.mapAria)} onPick={pick} marker={c} />
-        </Group>
         <div className="panel__status">
           <div>
             c = <strong>{formatComplex(c[0], c[1], 4, lang)}</strong>

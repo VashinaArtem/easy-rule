@@ -7,8 +7,10 @@ import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { enumCodec, numberCodec, readUrlParam, useUrlState, writeUrlParam } from '../../hooks/useUrlState';
 import { useLang, useT, type Localized } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { ArtworkError, Choice, Group, Slider } from '../../ui/controls';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import type { ArtworkProps } from '../types';
 import { autoIterations } from '../escape-time/math';
 import { formatComplex, formatZoom } from '../escape-time/format';
@@ -32,8 +34,7 @@ const L: Record<string, Localized> = {
     en: 'Drag and zoom in. Deeper than ×10⁴, the halo turns to gold.',
   },
   zoomLabel: { ru: 'Масштаб', en: 'Magnification' },
-  places: { ru: 'Места', en: 'Places' },
-  more: { ru: 'Подробнее', en: 'More' },
+  places: { ru: 'Красивые места', en: 'Landmarks' },
   color: { ru: 'Цвет', en: 'Color' },
   palette: { ru: 'Палитра', en: 'Palette' },
   rhythm: { ru: 'Ритм полос', en: 'Band rhythm' },
@@ -42,9 +43,10 @@ const L: Record<string, Localized> = {
     ru: 'Больше итераций — резче граница, но медленнее расчёт.',
     en: 'More iterations sharpen the boundary but run slower.',
   },
-  juliaTitle: { ru: 'Жюлиа в центре прицела', en: 'Julia at crosshair center' },
+  juliaTitle: { ru: 'Узор Жюлиа в прицеле', en: 'Julia set at crosshair' },
+  juliaChip: { ru: 'Узор Жюлиа', en: 'Julia preview' },
   juliaAria: { ru: 'Множество Жюлиа для точки в центре экрана', en: 'Julia set for the point at screen center' },
-  openJulia: { ru: 'Открыть это множество Жюлиа', en: 'Open this Julia set' },
+  openJulia: { ru: 'Открыть во весь экран →', en: 'Open full screen →' },
   center: { ru: 'Центр', en: 'Center' },
   zoom: { ru: 'Увеличение', en: 'Zoom' },
   upToIter: { ru: 'до {n} итераций', en: 'up to {n} iterations' },
@@ -235,17 +237,23 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
           ) : null}
         </div>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
-      <RoomSlot slot="understand">
-        <Group title={t(L.juliaTitle)}>
-          <MiniFractal kind="julia" view={{ cx: 0, cy: 0, scale: 1.6 }} palette={palette} c={juliaC} maxIter={300} label={t(L.juliaAria)} />
-          <Link className="mini__link" to={`/work/julia?c=${snapshot.cx.toFixed(6)},${snapshot.cy.toFixed(6)}`}>
+      <StageWidget
+        title={t(L.juliaTitle)}
+        chipLabel={t(L.juliaChip)}
+        caption={
+          <Link className="mini__link" style={{ marginTop: 0 }} to={`/work/julia?c=${snapshot.cx.toFixed(6)},${snapshot.cy.toFixed(6)}`}>
             {t(L.openJulia)}
           </Link>
-        </Group>
+        }
+      >
+        <MiniFractal kind="julia" view={{ cx: 0, cy: 0, scale: 1.6 }} palette={palette} c={juliaC} maxIter={260} label={t(L.juliaAria)} />
+      </StageWidget>
+
+      <RoomSlot slot="understand">
         <div className="panel__status">
           <div>
             {t(L.center)}:{' '}

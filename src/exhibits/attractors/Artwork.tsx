@@ -4,7 +4,9 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import { Choice, Group, Toggle } from '../../ui/controls';
 import {
   PRESETS,
@@ -30,15 +32,15 @@ const paramCodec = numberCodec(PARAM_MIN, PARAM_MAX, 3);
 
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
-  lookInk: { ru: 'Тушь', en: 'Ink' },
+  lookInk: { ru: 'Бумага', en: 'Paper' },
   lookCharcoal: { ru: 'Уголь', en: 'Charcoal' },
-  more: { ru: 'Ещё', en: 'More' },
   family: { ru: 'Семейство', en: 'Family' },
   clifford: { ru: 'Клиффорд', en: 'Clifford' },
   dejong: { ru: 'Де Йонг', en: 'de Jong' },
   fadingTrails: { ru: 'Затухающие следы при движении', en: 'Fading trails while dragging' },
-  xyPad: { ru: 'Площадка a, b', en: 'a, b pad' },
-  restorePreset: { ru: 'Вернуть пресет', en: 'Restore preset' },
+  xyPad: { ru: 'Пэд a, b', en: 'a, b pad' },
+  padChip: { ru: 'Пэд a, b', en: 'Pad a, b' },
+  restorePreset: { ru: 'Вернуть узор', en: 'Restore pattern' },
   samplesCount: { ru: '{m} млн точек', en: '{m}M points' },
   collapsed: {
     ru: 'Орбита схлопнулась в точку или цикл — сдвиньте a, b или выберите пресет.',
@@ -406,13 +408,29 @@ export default function Attractors() {
         >
           {t(look === 'charcoal' ? L.lookInk : L.lookCharcoal)}
         </button>
+        {collapsed ? (
+          <button type="button" className="hbtn" onClick={() => applyPreset(PRESETS[0])}>
+            {t(L.restorePreset)}
+          </button>
+        ) : null}
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
 
-      <RoomSlot slot="understand">
+      <StageWidget title={t(L.xyPad)} chipLabel={t(L.padChip)}>
         <XYPad a={a} b={b} label={t(L.xyPad)} onChange={(na, nb) => { setA(na); setB(nb); }} />
+        <div className="stage-chip-row">
+          <button type="button" className="stage-chip" aria-pressed={family === 'clifford'} onClick={() => setFamily('clifford')}>
+            {t(L.clifford)}
+          </button>
+          <button type="button" className="stage-chip" aria-pressed={family === 'dejong'} onClick={() => setFamily('dejong')}>
+            {t(L.dejong)}
+          </button>
+        </div>
+      </StageWidget>
+
+      <RoomSlot slot="understand">
         <Choice
           label={t(L.family)}
           value={family}
@@ -455,6 +473,7 @@ function XYPad({
   onChange: (a: number, b: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
   const update = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = ref.current;
     if (!el) return;
@@ -470,47 +489,54 @@ function XYPad({
   const py = (1 - (b - PARAM_MIN) / (PARAM_MAX - PARAM_MIN)) * 100;
 
   return (
-    <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: 'var(--step--1)', color: 'var(--ui-muted)', marginBottom: 6 }}>{label}</div>
+    <div
+      ref={ref}
+      role="slider"
+      aria-label={label}
+      aria-valuetext={`a=${a.toFixed(2)}, b=${b.toFixed(2)}`}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        dragging.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        update(e);
+      }}
+      onPointerMove={(e) => {
+        if (dragging.current) update(e);
+      }}
+      onPointerUp={() => {
+        dragging.current = false;
+      }}
+      onPointerCancel={() => {
+        dragging.current = false;
+      }}
+      style={{
+        position: 'relative',
+        height: 118,
+        border: '1px solid var(--line)',
+        background: 'color-mix(in srgb, var(--ink) 4%, transparent)',
+        cursor: 'crosshair',
+        touchAction: 'none',
+      }}
+    >
+      <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--line)' }} />
+      <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, background: 'var(--line)' }} />
+      <span style={{ position: 'absolute', right: 6, bottom: 3, fontSize: '0.7rem', color: 'var(--ink-soft)', pointerEvents: 'none' }}>a →</span>
+      <span style={{ position: 'absolute', left: 6, top: 3, fontSize: '0.7rem', color: 'var(--ink-soft)', pointerEvents: 'none' }}>b ↑</span>
       <div
-        ref={ref}
-        role="slider"
-        aria-label={label}
-        aria-valuetext={`a=${a.toFixed(2)}, b=${b.toFixed(2)}`}
-        tabIndex={0}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          update(e);
-        }}
-        onPointerMove={(e) => {
-          if (e.buttons === 1) update(e);
-        }}
         style={{
-          position: 'relative',
-          height: 128,
-          border: '1px solid var(--ui-border)',
-          background: 'rgba(233,226,210,0.04)',
-          cursor: 'crosshair',
-          touchAction: 'none',
+          position: 'absolute',
+          left: `${px}%`,
+          top: `${py}%`,
+          width: 12,
+          height: 12,
+          marginLeft: -6,
+          marginTop: -6,
+          borderRadius: '50%',
+          background: 'var(--ui)',
+          border: '2px solid var(--ink)',
+          pointerEvents: 'none',
         }}
-      >
-        <div style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, background: 'var(--ui-border)' }} />
-        <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, background: 'var(--ui-border)' }} />
-        <div
-          style={{
-            position: 'absolute',
-            left: `${px}%`,
-            top: `${py}%`,
-            width: 10,
-            height: 10,
-            marginLeft: -5,
-            marginTop: -5,
-            borderRadius: '50%',
-            background: '#E3A857',
-            border: '1.5px solid #E9E2D2',
-          }}
-        />
-      </div>
+      />
     </div>
   );
 }

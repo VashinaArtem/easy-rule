@@ -4,7 +4,9 @@ import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import { Choice, Group, Slider } from '../../ui/controls';
 import {
   TESSERACT_EDGES,
@@ -35,7 +37,13 @@ const L = {
   sphere: { ru: 'Гиперсфера', en: 'Hypersphere' },
   slice: { ru: 'Сечение', en: 'Slice' },
   projection: { ru: 'Проекция', en: 'Projection' },
-  more: { ru: 'Ещё', en: 'More' },
+  sliceWidgetTitle: { ru: 'Сечение 4D (w = s)', en: '4D Slice (w = s)' },
+  sliceChip: { ru: 'Сечение w', en: 'Slice w' },
+  sweepPlay: { ru: '▶ Пройти сквозь', en: '▶ Pass through' },
+  sweepStop: { ru: 'Стоп', en: 'Stop' },
+  chipCube: { ru: 'Куб', en: 'Cube' },
+  chipPrism: { ru: 'Призма', en: 'Prism' },
+  chipOcta: { ru: 'Октаэдр', en: 'Octahedron' },
   shape: { ru: '4D-тело', en: '4D solid' },
   mode: { ru: 'Режим', en: 'Mode' },
   passThrough: { ru: 'Пройти сквозь w', en: 'Slice w = s' },
@@ -72,10 +80,13 @@ export default function Slices4D() {
   const [degXW, setDegXW] = useUrlState('xw', 45, degCodec);
   const [degYW, setDegYW] = useUrlState('yw', 45, degCodec);
   const [degZW, setDegZW] = useUrlState('zw', 0, degCodec);
+  const [sweeping, setSweeping] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef({ yaw: 0.56, pitch: 0.36 });
   const [camTick, setCamTick] = useState(0);
+  const sRef = useRef(s);
+  sRef.current = s;
 
   const rot: Rot4D = useMemo(
     () => ({
@@ -89,6 +100,22 @@ export default function Slices4D() {
   const maxW = useMemo(() => (shape === 'cube' ? hypercubeMaxW(rot) : 1), [shape, rot]);
   const cubeSlice = useMemo(() => (shape === 'cube' && mode === 'slice' ? sliceHypercube(rot, s) : null), [shape, mode, rot, s]);
   const sphereR = useMemo(() => (shape === 'sphere' ? hypersphereSliceRadius(s) : 0), [shape, s]);
+
+  useEffect(() => {
+    if (!sweeping) return;
+    let raf = 0;
+    let phase = Math.asin(clamp(sRef.current / Math.max(0.2, maxW * 0.96), -1, 1));
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      phase += dt * 0.72;
+      setS(Number((Math.sin(phase) * maxW * 0.96).toFixed(2)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [sweeping, maxW, setS]);
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -236,9 +263,77 @@ export default function Slices4D() {
           {t(mode === 'slice' ? L.projection : L.slice)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
+
+      <StageWidget title={t(L.sliceWidgetTitle)} chipLabel={t(L.sliceChip)} caption={statusText}>
+        <Slider
+          label="w"
+          value={s}
+          min={-Number(maxW.toFixed(2))}
+          max={Number(maxW.toFixed(2))}
+          step={0.02}
+          onChange={(v) => {
+            setSweeping(false);
+            setS(v);
+          }}
+          format={(v) => formatNumber(v, 2, lang)}
+        />
+        <div className="stage-chip-row">
+          <button
+            type="button"
+            className="stage-chip"
+            aria-pressed={sweeping}
+            onClick={() => {
+              if (mode === 'projection') setMode('slice');
+              setSweeping((v) => !v);
+            }}
+          >
+            {t(sweeping ? L.sweepStop : L.sweepPlay)}
+          </button>
+        </div>
+        {shape === 'cube' ? (
+          <div className="stage-chip-row">
+            <button
+              type="button"
+              className="stage-chip"
+              aria-pressed={degXW === 0 && degYW === 0 && degZW === 0}
+              onClick={() => {
+                setDegXW(0);
+                setDegYW(0);
+                setDegZW(0);
+              }}
+            >
+              {t(L.chipCube)}
+            </button>
+            <button
+              type="button"
+              className="stage-chip"
+              aria-pressed={degXW === 45 && degYW === 45 && degZW === 0}
+              onClick={() => {
+                setDegXW(45);
+                setDegYW(45);
+                setDegZW(0);
+              }}
+            >
+              {t(L.chipPrism)}
+            </button>
+            <button
+              type="button"
+              className="stage-chip"
+              aria-pressed={degXW === 45 && degYW === 35 && degZW === 30}
+              onClick={() => {
+                setDegXW(45);
+                setDegYW(35);
+                setDegZW(30);
+              }}
+            >
+              {t(L.chipOcta)}
+            </button>
+          </div>
+        ) : null}
+      </StageWidget>
 
       <RoomSlot slot="understand">
         <Slider

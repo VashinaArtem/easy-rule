@@ -16,6 +16,8 @@ export interface RoomSlots {
   explore: HTMLElement | null;
   sheet: SheetTab | null;
   setSheet: (tab: SheetTab | null) => void;
+  guideOpen: boolean;
+  setGuideOpen: (open: boolean) => void;
 }
 
 export const RoomContext = createContext<RoomSlots | null>(null);

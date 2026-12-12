@@ -3,7 +3,9 @@ import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { boolCodec, enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
+import { S } from '../../i18n/strings';
 import { LiveNumber } from '../../ui/LiveNumber';
+import { StageWidget } from '../../ui/StageWidget';
 import { ActionButton, ArtworkError, Group, Slider, Toggle } from '../../ui/controls';
 import { CausticsSimulation, type CausticsPresetId } from './simulation';
 
@@ -49,7 +51,8 @@ const depthCodec = numberCodec(0.25, 2.0, 2);
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
   twoDrops: { ru: 'Две капли', en: 'Two drops' },
-  more: { ru: 'Ещё', en: 'More' },
+  sunWidgetTitle: { ru: 'Солнце и вода', en: 'Sunlight & water' },
+  sunChip: { ru: 'Солнце', en: 'Sunlight' },
   depthLabel: { ru: 'глубина H', en: 'depth H' },
   sunAngle: { ru: 'Направление солнца', en: 'Sun direction' },
   sunTilt: { ru: 'Наклон лучей', en: 'Sun tilt' },
@@ -332,9 +335,35 @@ export default function CausticsExhibit() {
           {t(L.twoDrops)}
         </button>
         <button type="button" className="hbtn" aria-expanded={room.sheet !== null} onClick={() => room.setSheet(room.sheet ? null : 'understand')}>
-          {t(L.more)}
+          {t(S.aboutBtn)}
         </button>
       </div>
+
+      <StageWidget title={t(L.sunWidgetTitle)} chipLabel={t(L.sunChip)}>
+        <Slider
+          label={t(L.sunAngle)}
+          value={sunAz}
+          min={0}
+          max={Math.PI * 2}
+          step={0.05}
+          onChange={setSunAz}
+          format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
+        />
+        <Slider
+          label={t(L.sunTilt)}
+          value={sunTilt}
+          min={0}
+          max={0.55}
+          step={0.02}
+          onChange={setSunTilt}
+          format={(v) => `${Math.round((v * 180) / Math.PI)}°`}
+        />
+        <div className="stage-chip-row">
+          <button type="button" className="stage-chip" onClick={() => simRef.current?.clear()}>
+            {t(L.stillBtn)}
+          </button>
+        </div>
+      </StageWidget>
 
       <RoomSlot slot="understand">
         <Slider
