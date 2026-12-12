@@ -459,6 +459,7 @@ export default function DomainColoring() {
 
       <RoomSlot slot="hint">{hintText}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <button
           type="button"
@@ -471,6 +472,7 @@ export default function DomainColoring() {
           {t(L.nextFn)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{t(L.legend)}</p>

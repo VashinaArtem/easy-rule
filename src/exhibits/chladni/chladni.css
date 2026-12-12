@@ -232,6 +232,10 @@
   .chladni__strip {
     left: 0.6rem;
     right: 0.6rem;
+    bottom: 5.4rem;
+  }
+  .chladni__res {
+    display: none;
   }
   .fstrip__label {
     display: none;

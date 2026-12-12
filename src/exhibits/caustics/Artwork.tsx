@@ -306,11 +306,13 @@ export default function CausticsExhibit() {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.twoDrops)}>
         <button type="button" className="hbtn hbtn--primary" onClick={triggerTwoDrops}>
           {t(L.twoDrops)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">

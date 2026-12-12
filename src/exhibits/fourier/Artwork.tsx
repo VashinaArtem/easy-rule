@@ -219,11 +219,13 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{drawing ? t(L.drawHint) : t(L.errHint).replace('{e}', errStr)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.shape)}>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={drawing} onClick={() => setDrawing((d) => !d)}>
           {t(drawing ? L.cancel : L.drawOwn)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <div className="panel__status">

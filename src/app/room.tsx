@@ -10,6 +10,8 @@ export interface RoomSlots {
   rule: HTMLElement | null;
   /** One-line hint under the formula (hidden on mobile for clean minimalism). */
   hint: HTMLElement | null;
+  /** Primary action button, sitting beside About under the formula. */
+  action: HTMLElement | null;
   /** Live dynamic status caption centered right below the main artwork figure. */
   caption: HTMLElement | null;
   /** Extra diagnostic info inside the "About" sheet (opens on the left). */
@@ -39,7 +41,7 @@ export function RoomSlot({
   slot,
   children,
 }: {
-  slot: 'rule' | 'hint' | 'caption' | 'understand' | 'explore' | 'dock';
+  slot: 'rule' | 'hint' | 'caption' | 'action' | 'understand' | 'explore' | 'dock';
   children: ReactNode;
 }) {
   const ctx = useContext(RoomContext);

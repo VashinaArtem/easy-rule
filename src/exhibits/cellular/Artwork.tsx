@@ -484,6 +484,7 @@ export default function ArtificialLife() {
 
       <RoomSlot slot="hint">{saveToast ? t(L.savedOk) : hintText}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.modes)}>
         <button
           type="button"
@@ -497,6 +498,7 @@ export default function ArtificialLife() {
           {t(L.nextWorld)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">

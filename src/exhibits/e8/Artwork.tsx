@@ -296,11 +296,13 @@ export default function E8Symmetry() {
 
       <RoomSlot slot="hint">{hintText}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.crystallize)}>
         <button type="button" className="hbtn hbtn--primary" onClick={crystallize}>
           {t(L.crystallize)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{t(L.selectedInfo).replace('{i}', String(selectedIdx + 1))}</p>

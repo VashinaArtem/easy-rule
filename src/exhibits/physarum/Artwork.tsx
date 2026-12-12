@@ -240,6 +240,7 @@ export default function Physarum() {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <button
           type="button"
@@ -253,6 +254,7 @@ export default function Physarum() {
           {t(L.nextPreset)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">

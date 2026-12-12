@@ -299,11 +299,13 @@ export default function DifferentialGrowth() {
 
       <RoomSlot slot="hint">{isMature ? t(L.mature) : t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.seedShape)}>
         <button type="button" className="hbtn hbtn--primary" onClick={() => resetSim(shape, false)}>
           {t(L.restart)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">

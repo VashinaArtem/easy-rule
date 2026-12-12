@@ -248,6 +248,7 @@ export default function Slices4D() {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.shape)}>
         <button
           type="button"
@@ -261,6 +262,7 @@ export default function Slices4D() {
           {t(sweeping ? L.sweepStop : L.sweepPlay)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{statusText}</p>

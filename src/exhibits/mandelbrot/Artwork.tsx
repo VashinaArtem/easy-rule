@@ -273,11 +273,13 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.places)}>
         <button type="button" className="hbtn hbtn--primary" onClick={flyNext}>
           {t(L.nextPlace)} →
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <div className="panel__status">

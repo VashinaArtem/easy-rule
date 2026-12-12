@@ -13,7 +13,7 @@ import { F_RANGE, K_RANGE, presets } from './math';
 import { GrayScottSim } from './simulation';
 
 const LONG_SIDE = 960;
-const WARMUP_STEPS = 260;
+const WARMUP_STEPS = 520;
 const fCodec = numberCodec(F_RANGE[0], F_RANGE[1], 4);
 const kCodec = numberCodec(K_RANGE[0], K_RANGE[1], 4);
 
@@ -216,11 +216,13 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presetsTitle)}>
         <button type="button" className="hbtn hbtn--primary" onClick={nextPreset}>
           {t(L.nextPattern)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{t(L.reliefNote)}</p>

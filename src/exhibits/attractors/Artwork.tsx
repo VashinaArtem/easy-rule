@@ -6,7 +6,7 @@ import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
 import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
-import { Group, Toggle } from '../../ui/controls';
+import { Group } from '../../ui/controls';
 import {
   PRESETS,
   asinhTone,
@@ -38,11 +38,10 @@ const L = {
   lookCharcoal: { ru: 'Уголь', en: 'Charcoal' },
   clifford: { ru: 'Клиффорд', en: 'Clifford' },
   dejong: { ru: 'Де Йонг', en: 'de Jong' },
-  fadingTrails: { ru: 'Затухающие следы при движении', en: 'Fading trails while dragging' },
   xyPad: { ru: 'Карта узоров (a, b)', en: 'Pattern map (a, b)' },
   padCaption: {
-    ru: 'Золотые точки — живые аттракторы. Кликните по любой или ведите рядом с ней.',
-    en: 'Gold dots mark rich attractors. Click any dot or drag near it.',
+    ru: 'Золотые точки — живые аттракторы. Нажмите на любую.',
+    en: 'Gold dots mark rich attractors. Click any of them.',
   },
   restorePreset: { ru: 'Вернуть узор', en: 'Restore pattern' },
   samplesCount: { ru: '{m} млн точек', en: '{m}M points' },
@@ -51,8 +50,8 @@ const L = {
     en: 'The orbit collapsed — click a gold dot on the right or pick a preset.',
   },
   hint: {
-    ru: 'Ведите по холсту, меняя a и b — шёлковая ткань перекладывается в реальном времени.',
-    en: 'Drag across the canvas to steer a and b — the silk folds in real time.',
+    ru: 'Нажмите золотую точку в управлении — шёлк складывается в новый узор.',
+    en: 'Tap a gold dot in Controls and the silk folds into a new pattern.',
   },
   groupExplore: { ru: 'Накопление и вид', en: 'Accumulation & look' },
 } as const satisfies Record<string, Text>;
@@ -105,7 +104,6 @@ export default function Attractors() {
   const [c, setC] = useUrlState('c', 1.0, paramCodec);
   const [d, setD] = useUrlState('d', 0.7, paramCodec);
   const [look, setLook] = useUrlState<Look>('look', 'charcoal', lookCodec);
-  const [fading, setFading] = useState(false);
   const [dockTab, setDockTab] = useState<'map' | 'view'>('map');
   const [collapsed, setCollapsed] = useState(false);
   const [samplesM, setSamplesM] = useState(0);
@@ -117,7 +115,6 @@ export default function Attractors() {
   const gridRef = useRef(0);
 
   const orbitRef = useRef({ x: 0.1, y: 0.1, total: 0, nonZero: 0 });
-  const draggingRef = useRef(false);
 
   const lut = useMemo(() => buildPaletteLut(look), [look]);
   const params: AttractorParams = useMemo(() => ({ family, a, b, c, d }), [family, a, b, c, d]);
@@ -156,15 +153,10 @@ export default function Attractors() {
     const { buf } = ensureBuffers();
     if (prevKeyRef.current !== paramKey) {
       prevKeyRef.current = paramKey;
-      if (fading && draggingRef.current) {
-        for (let i = 0; i < buf.length; i++) buf[i] *= 0.62;
-        orbitRef.current.total *= 0.62;
-      } else {
-        buf.fill(0);
-        orbitRef.current = { x: 0.1, y: 0.1, total: 0, nonZero: 0 };
-        setCollapsed(false);
-        setSamplesM(0);
-      }
+      buf.fill(0);
+      orbitRef.current = { x: 0.1, y: 0.1, total: 0, nonZero: 0 };
+      setCollapsed(false);
+      setSamplesM(0);
     }
 
     const { maxX, maxY } = attractorBounds(params);
@@ -289,48 +281,7 @@ export default function Attractors() {
       active = false;
       cancelAnimationFrame(raf);
     };
-  }, [params, paramKey, lut, look, sideOpen, fading]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    let activeId: number | null = null;
-    let x0 = 0, y0 = 0, a0 = 0, b0 = 0;
-
-    const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      canvas.setPointerCapture(e.pointerId);
-      activeId = e.pointerId;
-      draggingRef.current = true;
-      x0 = e.clientX;
-      y0 = e.clientY;
-      a0 = a;
-      b0 = b;
-    };
-    const onMove = (e: PointerEvent) => {
-      if (activeId !== e.pointerId) return;
-      const span = Math.max(280, Math.min(canvas.clientWidth, canvas.clientHeight));
-      const na = clamp(a0 + ((e.clientX - x0) / span) * 2.2, PARAM_MIN, PARAM_MAX);
-      const nb = clamp(b0 - ((e.clientY - y0) / span) * 2.2, PARAM_MIN, PARAM_MAX);
-      setA(Number(na.toFixed(3)));
-      setB(Number(nb.toFixed(3)));
-    };
-    const onUp = (e: PointerEvent) => {
-      if (activeId !== e.pointerId) return;
-      activeId = null;
-      draggingRef.current = false;
-    };
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onUp);
-    return () => {
-      canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onUp);
-    };
-  }, [a, b, setA, setB]);
+  }, [params, paramKey, lut, look, sideOpen]);
 
   const applyPreset = (p: (typeof PRESETS)[number]) => {
     setFamily(p.family);
@@ -376,6 +327,7 @@ export default function Attractors() {
 
       <RoomSlot slot="hint">{collapsed ? t(L.collapsed) : t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <button
           type="button"
@@ -388,6 +340,7 @@ export default function Attractors() {
           {t(L.nextPreset)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">
@@ -444,7 +397,6 @@ export default function Attractors() {
                 {t(L.lookInk)}
               </button>
             </div>
-            <Toggle label={t(L.fadingTrails)} checked={fading} onChange={setFading} />
           </Group>
         )}
       </RoomSlot>

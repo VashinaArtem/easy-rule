@@ -89,9 +89,9 @@ export const exhibitGuides: Record<string, ExhibitGuideData> = {
     action: { ru: '«Следующий мир» переключает между Lenia, Conway и частицами', en: '“Next world” cycles Lenia, Conway, and Particle Lenia' },
   },
   attractors: {
-    cue: { ru: 'Ведите по холсту или жмите на золотую точку справа', en: 'Drag the canvas or tap a gold dot on the right' },
+    cue: { ru: 'Нажмите золотую точку в управлении', en: 'Tap a gold dot in Controls' },
     demo: 'scrub-x',
-    demoLabel: { ru: 'Плавно ведите по холсту, чтобы гнуть шёлк', en: 'Drag slowly across the canvas to fold the silk' },
+    demoLabel: { ru: 'Ведите по карте узоров в управлении', en: 'Drag across the pattern map in Controls' },
     formula: { ru: 'Любой из коэффициентов a, b, c, d меняется прямо здесь', en: 'Scrub any of a, b, c, d directly here' },
     controls: { ru: 'Золотые точки на карте — живые узоры! Также смена Бумага/Уголь и семейство', en: 'Gold dots mark rich attractors, plus Paper/Charcoal look' },
     action: { ru: '«Следующий узор» мгновенно перекладывает новый шёлковый аттрактор', en: '“Next pattern” jumps straight to the next silk attractor' },
@@ -118,7 +118,7 @@ export const exhibitGuides: Record<string, ExhibitGuideData> = {
     demoLabel: { ru: 'Схватите латунную шпильку и передвиньте её', en: 'Grab the brass pin and drag it' },
     formula: { ru: 'Ведите по полосе частот к золотым засечкам — там чёткие резонансы', en: 'Slide the frequency bar to gold ticks for crisp modes' },
     controls: { ru: 'Вкладки «Пластина» и «Звук»: пресеты, песок, колебания, второй тон, сила', en: 'Plate & Sound tabs: presets, fresh sand, vibration, 2nd tone' },
-    action: { ru: '«Включить звук» — услышите ту же частоту, на которой дрожит пластина', en: '“Turn on sound” plays the exact frequency vibrating the plate' },
+    action: { ru: '«Следующая фигура» ставит новую частоту и рассыпает песок', en: '“Next figure” sets a new frequency and pours fresh sand' },
   },
   fourier: {
     cue: { ru: 'Нажмите «Нарисовать свою» и проведите замкнутую линию', en: 'Press “Draw your own” and sketch any closed shape' },

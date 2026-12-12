@@ -191,11 +191,13 @@ export default function PenroseArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{t(showArcs ? L.hintOn : L.hintOff)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.tiling)}>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={showArcs} onClick={() => setShowArcs(!showArcs)}>
           {t(L.showRule)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <div className="panel__status">

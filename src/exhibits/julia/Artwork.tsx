@@ -206,11 +206,13 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{t(connected ? L.connectedHint : L.dustHint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.patterns)}>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={walking} onClick={() => startWalk(!walking)}>
           {t(reducedMotion ? L.walkAnim : L.walk)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <div className="panel__status">

@@ -174,11 +174,13 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{envelopeDesc}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.curves)}>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
           {t(playing ? L.stop : L.play)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <div className="panel__status">

@@ -136,6 +136,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   const t = useT();
   const [rule, setRule] = useState<HTMLElement | null>(null);
   const [hint, setHint] = useState<HTMLElement | null>(null);
+  const [action, setAction] = useState<HTMLElement | null>(null);
   const [caption, setCaption] = useState<HTMLElement | null>(null);
   const [understand, setUnderstand] = useState<HTMLElement | null>(null);
   const [explore, setExplore] = useState<HTMLElement | null>(null);
@@ -189,6 +190,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
         exhibit,
         rule,
         hint,
+        action,
         caption,
         understand,
         explore,
@@ -222,16 +224,19 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
           </h1>
           <p className="hlabel__rule formula" translate="no" ref={setRule} />
           <p className="hlabel__hint" ref={setHint} aria-live="polite" />
-          {!isThumb ? (
-            <button
-              type="button"
-              className="hlabel__about"
-              aria-expanded={sheet !== null}
-              onClick={() => setSheet(sheet ? null : 'understand')}
-            >
-              {t(S.aboutBtn)}
-            </button>
-          ) : null}
+          <div className="hlabel__actions">
+            {!isThumb ? (
+              <button
+                type="button"
+                className="hlabel__about"
+                aria-expanded={sheet !== null}
+                onClick={() => setSheet(sheet ? null : 'understand')}
+              >
+                {t(S.aboutBtn)}
+              </button>
+            ) : null}
+            <div className="hlabel__action" ref={setAction} />
+          </div>
         </section>
 
         {/* Unified collapsible Controls panel (top-right on desktop; compact bottom drawer on mobile) */}
@@ -240,6 +245,9 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
             {dockOpen ? (
               <div className="control-dock__panel">
                 <div className="control-dock__head">
+                  <span className="dock-guide">
+                    <GuideButton open={guideOpen} onToggle={() => setGuideOpen(!guideOpen)} />
+                  </span>
                   <span className="control-dock__title">{t(S.controlsBtn)}</span>
                   <button
                     type="button"
@@ -257,15 +265,20 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
                 </div>
               </div>
             ) : (
-              <button
-                type="button"
-                className="control-dock__chip"
-                onClick={() => setDockOpen(true)}
-                aria-expanded="false"
-              >
-                <span className="control-dock__chip-dot" aria-hidden="true" />
-                <span>{t(S.controlsBtn)}</span>
-              </button>
+              <div className="control-dock__idle">
+                <span className="dock-guide">
+                  <GuideButton open={guideOpen} onToggle={() => setGuideOpen(!guideOpen)} />
+                </span>
+                <button
+                  type="button"
+                  className="control-dock__chip"
+                  onClick={() => setDockOpen(true)}
+                  aria-expanded="false"
+                >
+                  <span className="control-dock__chip-dot" aria-hidden="true" />
+                  <span>{t(S.controlsBtn)}</span>
+                </button>
+              </div>
             )}
           </aside>
         ) : null}

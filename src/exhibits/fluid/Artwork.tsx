@@ -377,16 +377,27 @@ export default function FluidExhibit() {
 
       <RoomSlot slot="hint">{t(combMode ? L.hintComb : L.hintBrush)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.comb)}>
         <button
           type="button"
           className="hbtn hbtn--primary"
           aria-pressed={combMode}
-          onClick={() => setCombMode((c) => !c)}
+          onClick={() => {
+            setCombMode(true);
+            const sim = simRef.current;
+            if (!sim) return;
+            const steps = 22;
+            for (let i = 0; i < steps; i++) {
+              const u = 0.08 + (0.84 * i) / (steps - 1);
+              sim.addCombStroke(u, 0.52, 0.045, 0, 42);
+            }
+          }}
         >
           {t(L.comb)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">

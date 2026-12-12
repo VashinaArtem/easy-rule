@@ -93,6 +93,7 @@ export function MiniFractal({ kind, view, palette, c, maxIter = 250, onPick, mar
           onPick
             ? (e) => {
                 dragging.current = true;
+                e.stopPropagation();
                 e.currentTarget.setPointerCapture(e.pointerId);
                 pick(e);
               }

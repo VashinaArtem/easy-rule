@@ -1118,9 +1118,9 @@ html[data-theme='night'] body {
   width: min(23.5rem, calc(100vw - 2 * var(--gutter)));
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--surface) 95%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
   border: 1px solid var(--line);
   border-radius: 2px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
@@ -1132,12 +1132,25 @@ html[data-theme='night'] body {
   bottom: calc(var(--strip-h, 0px) + 10.2rem + env(safe-area-inset-bottom));
 }
 
+.hlabel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+  pointer-events: auto;
+}
+
+.hlabel__action:empty {
+  display: none;
+}
+
 .hlabel__about {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  margin-top: 0.55rem;
+  margin-top: 0;
   min-height: 2.1rem;
   padding: 0 0.72rem;
   border: 1px solid var(--line);
@@ -1164,13 +1177,14 @@ html[data-theme='night'] body {
   position: absolute;
   z-index: 15;
   left: 50%;
-  bottom: calc(var(--strip-h, 0px) + 8.4rem + env(safe-area-inset-bottom));
+  bottom: calc(var(--strip-h, 0px) + 11rem + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  max-width: min(28rem, calc(100vw - 22rem));
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 1.5rem));
   padding: 0.42rem 0.9rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--ui) 34%, var(--line));
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui) 28%, transparent);
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: var(--ink);
@@ -1443,7 +1457,9 @@ html[data-theme='night'] body {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  max-width: 17.5rem;
+  width: max-content;
+  min-width: 13.5rem;
+  max-width: min(18.5rem, calc(100vw - 1.25rem));
   padding: 0.62rem 0.85rem;
   border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--ui) 45%, var(--line));
@@ -1800,9 +1816,15 @@ html[data-theme='night'] body {
 }
 
 .mode-card[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--wall);
-  border-color: var(--ink);
+  background: color-mix(in srgb, var(--ui) 16%, transparent);
+  color: var(--ink);
+  border-color: var(--ui);
+}
+
+.stage-chip--strong {
+  border-color: var(--ui);
+  background: color-mix(in srgb, var(--ui) 18%, transparent);
+  font-weight: 600;
 }
 
 .mode-card small {
@@ -2161,16 +2183,39 @@ html[data-theme='night'] body {
 
   /* Clean minimal mobile label: Title + Formula + About button (hide distracting hint text) */
   .hlabel {
-    bottom: calc(var(--strip-h, 0px) + 4.35rem + env(safe-area-inset-bottom));
-    max-width: calc(100vw - 1.2rem);
+    bottom: calc(var(--strip-h, 0px) + 0.7rem + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 1rem);
   }
   .hlabel__hint {
     display: none;
   }
+  .hlabel__actions {
+    margin-top: 0.32rem;
+  }
   .hlabel__about {
-    margin-top: 0.38rem;
+    margin-top: 0;
     min-height: 1.95rem;
     font-size: 0.78rem;
+  }
+  .room__route .guide-btn {
+    display: none;
+  }
+  .dock-guide {
+    display: inline-flex;
+  }
+  .control-dock__idle {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .room__step-dir {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .lang-switch button {
+    min-width: 2rem;
+    padding: 0 0.28rem;
   }
 
   /* Single primary button bottom-right — clean, never scrolls! */
@@ -2210,12 +2255,20 @@ html[data-theme='night'] body {
     padding-bottom: env(safe-area-inset-bottom);
     box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.24);
   }
-  .control-dock[data-open='true'] .mini__canvas {
-    max-height: 124px;
-    aspect-ratio: 16 / 9;
+  .control-dock[data-open='true'] .mini {
+    aspect-ratio: 16 / 10;
+    min-height: 168px;
+  }
+  .control-dock[data-open='true'] .mini__canvas,
+  .control-dock[data-open='true'] .mini canvas {
+    max-height: none;
+    aspect-ratio: auto;
+    height: 100%;
+    touch-action: none;
   }
   .control-dock[data-open='true'] .fkmap {
-    height: 112px;
+    height: 168px;
+    touch-action: none;
   }
 
   /* Hide lower chrome cleanly while mobile Controls drawer is expanded */
@@ -2239,9 +2292,11 @@ html[data-theme='night'] body {
   }
 
   .stage-caption {
-    bottom: calc(var(--strip-h, 0px) + 10.6rem + env(safe-area-inset-bottom));
+    bottom: calc(var(--strip-h, 0px) + 6.4rem + env(safe-area-inset-bottom));
     font-size: 0.78rem;
     padding: 0.34rem 0.72rem;
+    width: max-content;
+    max-width: calc(100vw - 1.25rem);
   }
 
   .guide-mobile-stack {
@@ -2256,8 +2311,35 @@ html[data-theme='night'] body {
     right: auto;
     bottom: auto;
     transform: none;
-    max-width: calc(100vw - 9.2rem);
+    max-width: calc(100vw - 12.5rem);
     font-size: 0.8rem;
     padding: 0.38rem 0.72rem;
+  }
+}
+
+/* Primary action lives in the left label, beside About — never a second bar on the right. */
+.hlabel__action .console {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  max-width: none;
+  overflow: visible;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.dock-guide {
+  display: none;
+  align-items: center;
+}
+
+.control-dock__head .dock-guide .guide-btn__label {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 560px) {
+  .dock-guide {
+    display: inline-flex;
   }
 }

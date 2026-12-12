@@ -101,14 +101,14 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
     const apply = (i: number) => {
       const p = presets[i % presets.length];
       setFx(p.fx);
-      setFy(Number((p.fy + 0.015).toFixed(3)));
+      setFy(p.fy);
       setPhiDeg(p.phiDeg);
     };
     apply(idx + 1);
     const timer = window.setInterval(() => {
       idx = (idx + 1) % presets.length;
       apply(idx);
-    }, 3800);
+    }, 1100);
     return () => window.clearInterval(timer);
   }, [autoCycle, setFx, setFy, setPhiDeg]);
 
@@ -265,11 +265,13 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{t(isPure ? L.pureHint : L.turnHint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={autoCycle} onClick={() => setAutoCycle((a) => !a)}>
           {t(autoCycle ? L.autoStop : L.autoStart)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">

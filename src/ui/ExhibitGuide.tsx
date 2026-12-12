@@ -95,7 +95,7 @@ function measureCallouts(
       out.push({
         key: 'controls',
         text: t(guide.controls),
-        x: Math.round(Math.max(240, r.left - 14)),
+        x: Math.round(Math.max(12, Math.min(vw - 280, r.left - 16))),
         y: Math.round(Math.max(88, Math.min(vh - 200, r.top + Math.min(82, r.height * 0.35)))),
         align: 'right',
         arrow: 'right',
@@ -108,13 +108,12 @@ function measureCallouts(
   if (actionEl) {
     const r = actionEl.getBoundingClientRect();
     if (r.width > 10 && r.height > 10) {
-      const targetX = Math.min(vw - 20, r.right);
       out.push({
         key: 'action',
         text: t(guide.action),
-        x: Math.round(Math.max(240, targetX)),
+        x: Math.round(Math.max(12, Math.min(vw - 280, r.left))),
         y: Math.round(Math.max(140, r.top - 16)),
-        align: 'right',
+        align: 'left',
         arrow: 'down',
       });
     }
@@ -299,19 +298,9 @@ export function ExhibitGuideOverlay({
 
       {isMobile ? (
         <div className="guide-mobile-stack" aria-live="polite">
-          {guide.formula ? (
-            <div className="glass-callout glass-callout--mobile">
-              <span className="glass-callout__dot" aria-hidden="true" />
-              <span>{t(guide.formula)}</span>
-            </div>
-          ) : null}
           <div className="glass-callout glass-callout--mobile">
             <span className="glass-callout__dot" aria-hidden="true" />
-            <span>{t(guide.controls)}</span>
-          </div>
-          <div className="glass-callout glass-callout--mobile">
-            <span className="glass-callout__dot" aria-hidden="true" />
-            <span>{t(guide.action)}</span>
+            <span>{t(S.guideInControls)}</span>
           </div>
         </div>
       ) : (

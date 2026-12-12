@@ -494,6 +494,7 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="caption">{loopStatus}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <button
           type="button"
@@ -506,6 +507,7 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
           {t(L.nextPreset)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{loopStatus}</p>

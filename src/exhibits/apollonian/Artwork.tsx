@@ -197,6 +197,8 @@ export default function Apollonian() {
     let startY = 0;
     let startCx = 0;
     let startCy = 0;
+    let lastTap = 0;
+    let zoomTimer = 0;
 
     const screenToWorld = (clientX: number, clientY: number): [number, number] => {
       const rect = canvas.getBoundingClientRect();
@@ -241,22 +243,34 @@ export default function Apollonian() {
       setCamTick((k) => k + 1);
     };
 
+    const zoomTo = (wx: number, wy: number, nextZoom: number) => {
+      animCamRef.current = {
+        from: { ...camRef.current },
+        to: { cx: clamp(wx, -0.98, 0.98), cy: clamp(wy, -0.98, 0.98), zoom: nextZoom },
+        t0: performance.now(),
+        dur: 420,
+      };
+      setCamTick((k) => k + 1);
+    };
+
     const onUp = (e: PointerEvent) => {
       if (!dragging) return;
       dragging = false;
-      if (!moved) {
-        const [wx, wy] = screenToWorld(e.clientX, e.clientY);
-        if (Math.hypot(wx, wy) <= 1.05) {
-          const nextZoom = clamp(camRef.current.zoom * 2.3, 1, 2500);
-          animCamRef.current = {
-            from: { ...camRef.current },
-            to: { cx: clamp(wx, -0.98, 0.98), cy: clamp(wy, -0.98, 0.98), zoom: nextZoom },
-            t0: performance.now(),
-            dur: 480,
-          };
-          setCamTick((k) => k + 1);
-        }
+      if (moved) return;
+      const [wx, wy] = screenToWorld(e.clientX, e.clientY);
+      if (Math.hypot(wx, wy) > 1.05) return;
+      const now = performance.now();
+      if (now - lastTap < 320) {
+        window.clearTimeout(zoomTimer);
+        lastTap = 0;
+        zoomTo(camRef.current.cx, camRef.current.cy, clamp(camRef.current.zoom / 2.3, 0.85, 2500));
+        return;
       }
+      lastTap = now;
+      window.clearTimeout(zoomTimer);
+      zoomTimer = window.setTimeout(() => {
+        zoomTo(wx, wy, clamp(camRef.current.zoom * 2.3, 1, 2500));
+      }, 280);
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -281,6 +295,7 @@ export default function Apollonian() {
     canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => {
+      window.clearTimeout(zoomTimer);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
@@ -344,6 +359,7 @@ export default function Apollonian() {
 
       <RoomSlot slot="hint">{hintText}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
         <button
           type="button"
@@ -356,6 +372,7 @@ export default function Apollonian() {
           {t(L.nextPreset)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">

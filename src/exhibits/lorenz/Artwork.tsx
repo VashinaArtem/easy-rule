@@ -307,11 +307,13 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
         {mode === 'butterfly' ? `${t(L.gapLabel)}: ${formatGap(gap, lang)}` : t(chaotic ? L.chaoticHint : L.calmHint)}
       </RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.motion)}>
         <button type="button" className="hbtn hbtn--primary" aria-pressed={mode === 'butterfly'} onClick={() => setMode(mode === 'butterfly' ? 'cloud' : 'butterfly')}>
           {t(L.butterflies)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <div className="panel__status">

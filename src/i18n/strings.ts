@@ -17,6 +17,7 @@ export const S = {
   guideBtn: { ru: 'Гид', en: 'Guide' },
   guideAria: { ru: 'Как управлять этим экспонатом', en: 'How to interact with this work' },
   guideTitle: { ru: 'Подсказки по взаимодействию', en: 'Interaction guide' },
+  guideInControls: { ru: 'Подробности — в кнопке «Управление»', en: 'The details live in Controls' },
   guideCloseHint: { ru: 'Нажмите в любое место, чтобы закрыть подсказки', en: 'Click anywhere to close hints' },
   liveNumberTitle: { ru: 'Тяните влево-вправо или нажмите, чтобы ввести число', en: 'Drag left-right or click to type a number' },
   minimize: { ru: 'Свернуть панель', en: 'Collapse panel' },

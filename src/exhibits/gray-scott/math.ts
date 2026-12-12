@@ -85,8 +85,10 @@ export interface GsPreset {
 
 export const presets: GsPreset[] = [
   { id: 'maze', name: { ru: 'Лабиринт', en: 'Maze' }, F: 0.029, k: 0.057 },
-  { id: 'mitosis', name: { ru: 'Деление', en: 'Mitosis' }, F: 0.0367, k: 0.0649 },
-  { id: 'solitons', name: { ru: 'Пятна', en: 'Spots' }, F: 0.03, k: 0.062 },
+  // With Du = 1, Dv = 0.5 a small seed at these values keeps splitting.
+  { id: 'mitosis', name: { ru: 'Деление', en: 'Mitosis' }, F: 0.03, k: 0.062 },
+  // Just below the edge where a small seed dies: one stable spot, it does not split.
+  { id: 'solitons', name: { ru: 'Пятна', en: 'Spots' }, F: 0.036, k: 0.064 },
   { id: 'coral', name: { ru: 'Коралл', en: 'Coral' }, F: 0.0545, k: 0.062 },
   { id: 'worms', name: { ru: 'Червяки', en: 'Worms' }, F: 0.078, k: 0.061 },
 ];

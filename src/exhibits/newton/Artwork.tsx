@@ -278,11 +278,13 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.rootsTitle)}>
         <button type="button" className="hbtn hbtn--primary" disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
           {t(L.addRoot)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <div className="panel__status">

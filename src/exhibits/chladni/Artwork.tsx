@@ -55,7 +55,8 @@ const L = {
   play: { ru: 'Продолжить', en: 'Resume' },
   scatter: { ru: 'Рассыпать песок', en: 'Pour fresh sand' },
   resonance: { ru: 'К резонансу', en: 'Next resonance' },
-  presets: { ru: 'Пресеты', en: 'Presets' },
+  presets: { ru: 'Фигуры', en: 'Figures' },
+  nextFigure: { ru: 'Следующая фигура →', en: 'Next figure →' },
   source: { ru: 'Точка возбуждения', en: 'Drive point' },
   sourceHelp: { ru: 'Стрелки двигают шпильку, Shift — быстрее', en: 'Arrow keys move the pin, Shift moves faster' },
   showVib: { ru: 'Показать колебание (замедлено)', en: 'Show the vibration (slowed down)' },
@@ -357,6 +358,7 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
       setLevel2(p.second.level);
     }
     setTouched(true);
+    sim.current?.scatter((Math.random() * 2 ** 31) | 0);
   };
 
   const goResonance = () => changeF(nearestResonance(f, resList).f);
@@ -418,11 +420,20 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
       </RoomSlot>
       <RoomSlot slot="hint">{touched ? (sound ? null : t(L.hintSound)) : t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button type="button" className="hbtn hbtn--primary" aria-pressed={sound} onClick={toggleSound}>
-          {t(sound ? L.soundOff : L.soundOn)}
+        <button
+          type="button"
+          className="hbtn hbtn--primary"
+          onClick={() => {
+            const i = Math.max(0, presets.findIndex((p) => p.id === activePreset?.id));
+            applyPreset(presets[(i + 1) % presets.length].id);
+          }}
+        >
+          {t(L.nextFigure)}
         </button>
       </div>
+      </RoomSlot>
 
       <div className="chladni__strip">
         <FrequencyStrip
@@ -485,10 +496,10 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
                 ))}
               </div>
               <div className="stage-chip-row">
-                <button type="button" className="stage-chip" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+                <button type="button" className="stage-chip stage-chip--strong" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
                   {t(paused ? L.play : L.pause)}
                 </button>
-                <button type="button" className="stage-chip" onClick={() => sim.current?.scatter((Math.random() * 2 ** 31) | 0)}>
+                <button type="button" className="stage-chip stage-chip--strong" onClick={() => sim.current?.scatter((Math.random() * 2 ** 31) | 0)}>
                   {t(L.scatter)}
                 </button>
               </div>
@@ -506,6 +517,11 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
         ) : (
           <>
             <Group title={t(L.volume)}>
+              <div className="stage-chip-row">
+                <button type="button" className="stage-chip" aria-pressed={sound} onClick={toggleSound}>
+                  {t(sound ? L.soundOff : L.soundOn)}
+                </button>
+              </div>
               <Slider label={t(L.volume)} value={volumeDb} min={-48} max={-6} step={1} onChange={setVolumeDb} format={(v) => `${v} dB`} />
               <Toggle
                 label={t(L.fullRange)}

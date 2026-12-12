@@ -457,6 +457,7 @@ export default function GyroidExhibit() {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
+      <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.sliceBtn)}>
         <button
           type="button"
@@ -467,6 +468,7 @@ export default function GyroidExhibit() {
           {t(isCut ? L.fullBtn : L.sliceBtn)}
         </button>
       </div>
+      </RoomSlot>
 
       <RoomSlot slot="understand">
         <p className="panel__status">{t(L.noteApprox)}</p>

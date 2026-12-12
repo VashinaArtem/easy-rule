@@ -31,8 +31,8 @@ export function compositionZone(width: number, height: number, sidePanelOpen = f
     }
     return { x: width * 0.04, y: height * 0.12, w: width * 0.92, h: height * 0.52 };
   }
-  const right = sidePanelOpen ? SIDE_PANEL_WIDTH + 24 : 0;
-  const usable = width - right;
-  const w = usable * 0.7;
-  return { x: (usable - w) / 2, y: height * 0.1, w, h: height * 0.64 };
+  // About and Controls float above the hall. The figure stays centered either way.
+  void sidePanelOpen;
+  const w = width * 0.7;
+  return { x: (width - w) / 2, y: height * 0.1, w, h: height * 0.64 };
 }

@@ -63,7 +63,7 @@ describe('Gray–Scott model', () => {
   });
 
   it.each([
-    ['mitosis', 0.01, 0.05], // settles into isolated spots: small mean, strong contrast
+    ['mitosis', 0.01, 0.04], // spots that keep dividing: the seed spreads
     ['maze', 0.1, 0.08], // fills the field with stripes
   ])('grows a %s pattern from a seed and stays within [0, 1]', (id, minMean, minSd) => {
     const { F, k } = presets.find((p) => p.id === id)!;
