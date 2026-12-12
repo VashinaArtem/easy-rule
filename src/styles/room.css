@@ -980,15 +980,24 @@ html[data-theme='night'] body {
   position: relative;
 }
 
+.console:has(.menu__list) {
+  z-index: 30;
+}
+
 .menu__list {
   position: absolute;
   right: 0;
   bottom: calc(100% + 4px);
   min-width: 15rem;
+  max-width: calc(100vw - 2 * var(--gutter));
+  max-height: min(60dvh, 26rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 4px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 2px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   z-index: 30;
 }
 
@@ -1135,6 +1144,16 @@ html[data-theme='night'] body {
   .hbtn {
     flex: none;
   }
+  .menu__list {
+    position: fixed;
+    left: 0.6rem;
+    right: auto;
+    bottom: calc(var(--strip-h, 0px) + 3.7rem + env(safe-area-inset-bottom));
+    width: min(22rem, calc(100vw - 1.2rem));
+    min-width: 0;
+    max-width: calc(100vw - 1.2rem);
+    max-height: min(55dvh, calc(100dvh - 8.5rem));
+  }
   .sheet {
     top: auto;
     left: 0;
@@ -1167,6 +1186,16 @@ html[data-theme='night'] body {
     right: var(--gutter);
     flex-wrap: wrap;
     justify-content: flex-end;
+    overflow: visible;
     max-width: 32%;
+  }
+  .menu__list {
+    position: absolute;
+    left: auto;
+    right: 0;
+    bottom: calc(100% + 4px);
+    width: auto;
+    min-width: 15rem;
+    max-height: min(65dvh, calc(100dvh - 5rem));
   }
 }
