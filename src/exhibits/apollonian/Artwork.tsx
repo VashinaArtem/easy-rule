@@ -1,6 +1,6 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, observeCanvas } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, intCodec, useUrlState } from '../../hooks/useUrlState';
@@ -82,11 +82,8 @@ export default function Apollonian() {
       setSize([c.clientWidth || 1200, c.clientHeight || 800]);
     };
     sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(c);
-    return () => ro.disconnect();
+    return observeCanvas(c, sync);
   }, []);
-  const [cssW, cssH] = size;
 
   const camRef = useRef<Camera>({ ...DEFAULT_CAM });
   const animCamRef = useRef<{ from: Camera; to: Camera; t0: number; dur: number } | null>(null);
@@ -119,8 +116,8 @@ export default function Apollonian() {
 
   const [camTick, setCamTick] = useState(0);
   const circles = useMemo<Circle[]>(() => {
-    const w = Math.max(1, cssW);
-    const h = Math.max(1, cssH);
+    const w = Math.max(1, size[0]);
+    const h = Math.max(1, size[1]);
     const z = compositionZone(w, h, sideOpen);
     const baseRadiusPx = Math.min(z.w, z.h) * 0.45;
     const cam = camRef.current;
@@ -136,7 +133,7 @@ export default function Apollonian() {
       maxCircles: 14000,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset, gen, cssW, cssH, sideOpen, autoDepth, camTick]);
+  }, [preset, gen, size, sideOpen, autoDepth, camTick]);
 
   const drawState = useRef({ circles, showLabels, sideOpen, preset });
   drawState.current = { circles, showLabels, sideOpen, preset };
@@ -403,7 +400,7 @@ export default function Apollonian() {
           <Toggle label={t(L.autoDepth)} checked={autoDepth} onChange={setAutoDepth} />
           <Toggle label={t(L.showLabels)} checked={showLabels} onChange={setShowLabels} />
           <div className="actions">
-            <button type="button" className="btn" onClick={resetView}>
+            <button type="button" className="stage-chip" onClick={resetView}>
               {t(L.resetView)}
             </button>
           </div>
@@ -466,7 +463,7 @@ function drawGasket(
     if (showLabels && c.b > 0 && c.label !== null && sr >= 16) {
       const txt = String(c.label);
       const fontSize = clamp(sr * (txt.length <= 2 ? 0.52 : txt.length === 3 ? 0.42 : 0.34), 9.5, 28);
-      ctx.font = `400 ${fontSize.toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.font = `280 ${fontSize.toFixed(1)}px "Inter Variable", ui-monospace, monospace`;
       ctx.fillStyle = cool < 1 ? lerpColor(cool) : 'rgba(21, 23, 29, 0.72)';
       ctx.fillText(txt, sx, sy + 0.5);
     }

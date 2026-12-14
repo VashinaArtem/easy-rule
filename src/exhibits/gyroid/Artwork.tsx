@@ -1,7 +1,7 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, observeCanvas } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
@@ -253,11 +253,10 @@ export default function GyroidExhibit() {
       drawThree();
     };
     syncSize();
-    const ro = new ResizeObserver(syncSize);
-    ro.observe(canvas);
+    const disconnect = observeCanvas(canvas, syncSize);
 
     return () => {
-      ro.disconnect();
+      disconnect();
       workerRef.current?.terminate();
       workerRef.current = null;
       geom.dispose();

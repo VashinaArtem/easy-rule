@@ -336,7 +336,7 @@ export default function FluidExhibit() {
 
     // Subtle museum postcard footer
     ctx.fillStyle = look === 'ebru' ? '#15171D' : '#E6EDF0';
-    ctx.font = `400 ${Math.round(out.width * 0.015)}px Literata, Georgia, serif`;
+    ctx.font = `280 ${Math.round(out.width * 0.015)}px "Literata Variable", Georgia, serif`;
     ctx.textBaseline = 'middle';
     const title = lang === 'ru' ? 'Жидкость и эбру' : 'Fluid and ebru';
     const footerY = src.height + padFooter * 0.5;

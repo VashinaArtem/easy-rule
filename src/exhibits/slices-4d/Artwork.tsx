@@ -1,6 +1,6 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, observeCanvas } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
@@ -128,9 +128,7 @@ export default function Slices4D() {
       setCamTick((k) => k + 1);
     };
     sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(c);
-    return () => ro.disconnect();
+    return observeCanvas(c, sync);
   }, []);
 
   // Orbit 3D camera by dragging on the canvas (no auto-rotation per spec §3.10)
@@ -674,7 +672,7 @@ function drawBookDiagram(
 
   // Tiny caption
   ctx.fillStyle = INK;
-  ctx.font = '400 10px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '280 10px "Inter Variable", ui-monospace, monospace';
   ctx.textAlign = 'left';
   ctx.fillText(label, x + 10, y + 13);
 

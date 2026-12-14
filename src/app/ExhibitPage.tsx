@@ -249,10 +249,15 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
               <button
                 type="button"
                 className="hlabel__about"
+                aria-label={t(S.aboutWork)}
+                title={t(S.aboutWork)}
                 aria-expanded={sheet !== null}
                 onClick={() => setSheet(sheet ? null : 'understand')}
               >
-                {t(S.aboutBtn)}
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+                </svg>
               </button>
             ) : null}
             <div className="hlabel__action" ref={setAction} />

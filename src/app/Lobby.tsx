@@ -120,7 +120,7 @@ export function Colophon() {
             en: 'An online exhibition on the beauty of mathematics. All images are computed in the browser with WebGL2 from the formulas on the labels; approximations and precision limits are noted in the project documentation.',
           })}
         </p>
-        <p>{t({ ru: 'Шрифты: Literata (TypeTogether) и Golos Text (Paratype).', en: 'Fonts: Literata (TypeTogether) and Golos Text (Paratype).' })}</p>
+        <p>{t({ ru: 'Шрифты: Literata (TypeTogether) и Inter (Rasmus Andersson).', en: 'Fonts: Literata (TypeTogether) and Inter (Rasmus Andersson).' })}</p>
       </div>
     </footer>
   );

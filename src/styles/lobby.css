@@ -84,7 +84,7 @@
 .hero__title {
   font-family: var(--serif);
   font-size: var(--step-5);
-  font-weight: 380;
+  font-weight: 230;
   line-height: 0.96;
   letter-spacing: -0.025em;
   font-variation-settings: 'opsz' 72;
@@ -102,7 +102,7 @@
 
 .hero__byline-name {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 280;
 }
 
 .hero__rule {
@@ -140,7 +140,7 @@
   font-family: var(--serif);
   font-size: 1.24rem;
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 280;
   transition: color 160ms ease;
 }
 
@@ -305,7 +305,7 @@
   font-family: var(--serif);
   font-size: clamp(1.6rem, 3vw, 2.4rem);
   line-height: 1.22;
-  font-weight: 360;
+  font-weight: 230;
   max-width: 22em;
   text-wrap: pretty;
 }
@@ -330,7 +330,7 @@
 .route__title {
   font-family: var(--serif);
   font-size: var(--step-4);
-  font-weight: 340;
+  font-weight: 230;
   line-height: 1;
   letter-spacing: -0.015em;
 }
@@ -375,7 +375,7 @@
 .hall-row__title {
   font-family: var(--serif);
   font-size: var(--step-2);
-  font-weight: 400;
+  font-weight: 280;
   line-height: 1.1;
 }
 
@@ -472,7 +472,7 @@
 
 .soon__title {
   font-size: 0.95rem;
-  font-weight: 500;
+  font-weight: 280;
   color: var(--ink-soft);
 }
 
@@ -550,7 +550,7 @@
   margin-top: 0.5rem;
   font-family: var(--serif);
   font-size: var(--step-4);
-  font-weight: 330;
+  font-weight: 230;
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -631,7 +631,7 @@
 
 .colophon__creator-name {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 280;
 }
 
 .colophon__email {
@@ -669,7 +669,7 @@
 .not-found h1 {
   font-family: var(--serif);
   font-size: var(--step-4);
-  font-weight: 330;
+  font-weight: 230;
   line-height: 1;
 }
 

@@ -21,7 +21,7 @@
   --ui: var(--cobalt);
 
   --serif: 'Literata Variable', 'Literata', Georgia, serif;
-  --sans: 'Golos Text Variable', 'Golos Text', system-ui, sans-serif;
+  --sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
 
   --step--1: 0.875rem;
   --step-0: 1.0625rem;
@@ -61,6 +61,7 @@ body {
   background: var(--wall);
   color: var(--ink);
   font-family: var(--sans);
+  font-weight: 230;
   font-size: var(--step-0);
   line-height: 1.55;
   font-optical-sizing: auto;
@@ -142,7 +143,7 @@ button {
 .formula {
   font-family: var(--serif);
   font-style: italic;
-  font-weight: 400;
+  font-weight: 280;
   font-variant-numeric: lining-nums;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -161,3 +162,5 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+:where(h1, h2, h3, h4, h5, h6, strong, b) { font-weight: inherit; }

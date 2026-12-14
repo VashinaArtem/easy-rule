@@ -1,13 +1,12 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, observeCanvas } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { boolCodec, enumCodec, numberCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
 import { LiveNumber } from '../../ui/LiveNumber';
 import { Group, Slider, Toggle } from '../../ui/controls';
-import type { ArtworkProps } from '../types';
 import { buildBoyMesh, nonOrientableLoopState } from './math';
 
 type PresetId = 'boy' | 'mobius' | 'opaque';
@@ -57,7 +56,6 @@ const widthCodec = numberCodec(0.18, 1.0, 2);
 
 const L = {
   presets: { ru: 'Пресеты', en: 'Presets' },
-  nextPreset: { ru: 'Следующий вид →', en: 'Next view →' },
   walk: { ru: 'Пустить стрелку', en: 'Walk normal' },
   stop: { ru: 'Пауза стрелки', en: 'Pause arrow' },
   translucentBtn: { ru: 'Прозрачность', en: 'Translucent' },
@@ -139,7 +137,7 @@ function phaseOf(s: number): 0 | 1 | 2 | 3 {
   return 0;
 }
 
-export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
+export default function BoyExhibit() {
   const t = useT();
   const lang = useLang();
   const room = useRoom();
@@ -150,13 +148,13 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
 
   const [width, setWidth] = useUrlState('w', preset.width, widthCodec);
   const [translucent, setTranslucent] = useUrlState('tr', preset.translucent, boolCodec);
-  const [walking, setWalking] = useState(!reducedMotion);
-  const [loopUi, setLoopUi] = useState(0.18);
+  const [walking, setWalking] = useState(false);
+  const [loopUi, setLoopUi] = useState(0);
   const [phase, setPhase] = useState<0 | 1 | 2 | 3>(0);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const camRef = useRef({ yaw: preset.yaw, pitch: preset.pitch });
-  const loopSRef = useRef(0.18);
+  const loopSRef = useRef(0);
 
   const prevPresetRef = useRef(preset.id);
   if (prevPresetRef.current !== preset.id) {
@@ -267,9 +265,10 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
       const g = new THREE.Group();
       const mat = new THREE.MeshStandardMaterial({
         color,
-        metalness: 0.45,
+        emissive: opacity === 1 ? 0xa08000 : 0x000000,
+        metalness: 0.25,
         roughness: 0.32,
-        transparent: opacity < 1,
+        transparent: true,
         opacity,
       });
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 16), mat);
@@ -286,7 +285,9 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     const fillLight = new THREE.AmbientLight(0xeeeae0, 1.1);
     scene.add(keyLight, fillLight);
 
-    const arrowGroup = makeArrow(0xb8913a, 1.0);
+    const arrowGroup = makeArrow(0xffd600, 1.0);
+    // Draw the moving normal through translucent folds. Opaque surfaces still write depth.
+    arrowGroup.renderOrder = 1;
     group.add(arrowGroup);
 
     const startArrowGroup = makeArrow(0x1f3fd1, 0.42);
@@ -333,11 +334,10 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
       renderScene();
     };
     syncSize();
-    const ro = new ResizeObserver(syncSize);
-    ro.observe(canvas);
+    const disconnect = observeCanvas(canvas, syncSize);
 
     return () => {
-      ro.disconnect();
+      disconnect();
       surfaceMesh.geometry.dispose();
       surfaceMat.dispose();
       edgeLine.geometry.dispose();
@@ -493,17 +493,12 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="hint">{t(L.hint)}</RoomSlot>
 
-      <RoomSlot slot="caption">{loopStatus}</RoomSlot>
+      <RoomSlot slot="caption">{walking || loopUi > 0 ? loopStatus : null}</RoomSlot>
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <WorkAction
-          onClick={() => {
-            const idx = PRESETS.findIndex((p) => p.id === preset.id);
-            setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
-          }}
-        >
-          {t(L.nextPreset)}
+        <WorkAction aria-pressed={walking} onClick={() => setWalking((w) => !w)}>
+          {t(walking ? L.stop : L.walk)}
         </WorkAction>
       </div>
       </RoomSlot>
@@ -515,7 +510,7 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="explore">
         <Group title={t(L.presets)}>
           <div className="stage-chip-row">
-            <button type="button" className="stage-chip" aria-pressed={!walking} onClick={() => setWalking((w) => !w)}>
+            <button type="button" className="stage-chip" aria-pressed={walking} onClick={() => setWalking((w) => !w)}>
               {t(walking ? L.stop : L.walk)}
             </button>
           </div>

@@ -288,7 +288,7 @@ html[data-theme='night'] body {
 .label__title {
   font-family: var(--serif);
   font-size: var(--step-2);
-  font-weight: 400;
+  font-weight: 280;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
@@ -595,7 +595,7 @@ html[data-theme='night'] body {
 }
 
 .panel__status strong {
-  font-weight: 500;
+  font-weight: 280;
   color: var(--r-ink);
 }
 
@@ -650,7 +650,7 @@ html[data-theme='night'] body {
     min-height: 2.75rem;
     padding: 0 1rem;
     border: 1px solid var(--r-line);
-    font-weight: 500;
+    font-weight: 280;
   }
   .panel__body {
     display: none;
@@ -705,7 +705,13 @@ html[data-theme='night'] body {
 }
 
 .fkmap__preset {
-  fill: var(--r-ink-soft);
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--r-ink-soft);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .fkmap__point {
@@ -820,7 +826,7 @@ html[data-theme='night'] body {
 .hlabel__title {
   font-family: var(--serif);
   font-size: var(--step-2);
-  font-weight: 400;
+  font-weight: 280;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
@@ -1000,7 +1006,7 @@ html[data-theme='night'] body {
   border-color: var(--ui);
   background: color-mix(in srgb, var(--ui) 16%, var(--surface));
   color: var(--ink);
-  font-weight: 550;
+  font-weight: 280;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui) 30%, transparent);
 }
 
@@ -1214,7 +1220,7 @@ html[data-theme='night'] body {
 .sheet__title {
   font-family: var(--serif);
   font-size: 1.04rem;
-  font-weight: 450;
+  font-weight: 280;
   color: var(--ink);
 }
 
@@ -1387,25 +1393,20 @@ html[data-theme='night'] body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.35rem;
-  padding: 0 0.72rem;
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  color: var(--ink);
+  justify-content: center;
   font-size: 0.84rem;
   line-height: 1;
-  transition: border-color 140ms ease;
 }
 
-.guide-btn:hover {
-  border-color: var(--ui);
-}
-
-.guide-btn[aria-expanded='true'] {
-  background: var(--ink);
-  color: var(--wall);
-  border-color: var(--ink);
+.guide-btn,
+.control-dock__chip {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  transition: color 140ms ease;
 }
 
 .guide-btn__mark {
@@ -1415,7 +1416,7 @@ html[data-theme='night'] body {
   height: 1.2rem;
   border-radius: 50%;
   border: 1px solid currentColor;
-  font-weight: 600;
+  font-weight: 280;
   font-size: 0.76rem;
 }
 
@@ -1582,7 +1583,7 @@ html[data-theme='night'] body {
 
 .control-dock__title {
   font-size: 0.8rem;
-  font-weight: 550;
+  font-weight: 280;
   color: var(--ink);
 }
 
@@ -1638,27 +1639,6 @@ html[data-theme='night'] body {
   font-size: 0.82rem;
 }
 
-.control-dock__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.4rem;
-  padding: 0 0.85rem;
-  border: 1px solid color-mix(in srgb, var(--ui) 55%, var(--line));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  color: var(--ink);
-  font-size: 0.84rem;
-  font-weight: 500;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
-}
-
-.control-dock__chip:hover {
-  border-color: var(--ui);
-}
-
 .dock-section {
   display: grid;
   gap: 0.45rem;
@@ -1666,7 +1646,7 @@ html[data-theme='night'] body {
 
 .dock-section__title {
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 280;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -1762,7 +1742,7 @@ html[data-theme='night'] body {
 .stage-chip--strong {
   border-color: var(--ui);
   background: color-mix(in srgb, var(--ui) 18%, transparent);
-  font-weight: 600;
+  font-weight: 280;
 }
 
 .mode-card small {
@@ -1862,10 +1842,10 @@ html[data-theme='night'] body {
 /* FKMap zone captions */
 .fkmap__zone {
   position: absolute;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   color: var(--ink-soft);
   pointer-events: none;
-  transform: translate(-50%, -120%);
+  transform: translate(-50%, calc(-100% - 9px));
   white-space: nowrap;
 }
 
@@ -1888,7 +1868,7 @@ html[data-theme='night'] body {
   background: transparent;
   color: var(--ink-soft);
   font-size: 0.78rem;
-  font-weight: 500;
+  font-weight: 280;
   line-height: 1.1;
   cursor: pointer;
 }
@@ -2074,7 +2054,7 @@ html[data-theme='night'] body {
   backdrop-filter: blur(14px);
   color: var(--ink);
   font-size: 0.82rem;
-  font-weight: 500;
+  font-weight: 280;
   line-height: 1.25;
   text-align: center;
   max-width: min(19rem, calc(100vw - 2rem));
@@ -2148,7 +2128,7 @@ html[data-theme='night'] body {
   }
   .room__step-dir {
     font-size: 0.95rem;
-    font-weight: 600;
+    font-weight: 280;
     color: var(--ink);
   }
   .lang-switch button {
@@ -2191,7 +2171,7 @@ html[data-theme='night'] body {
     border-radius: 0;
     font-size: 0.9rem;
     line-height: 1.18;
-    font-weight: 500;
+    font-weight: 280;
     text-align: center;
     text-wrap: balance;
     overflow-wrap: anywhere;
@@ -2226,8 +2206,8 @@ html[data-theme='night'] body {
   }
   .control-dock[data-open='true'] .control-dock__panel {
     width: 100%;
-    height: var(--dock-height);
-    max-height: none;
+    height: auto;
+    max-height: var(--dock-height);
     padding-bottom: 0;
   }
   .control-dock[data-open='true'] .mini {
@@ -2242,7 +2222,9 @@ html[data-theme='night'] body {
     touch-action: none;
   }
   .control-dock[data-open='true'] .fkmap {
-    height: 168px;
+    width: 100%;
+    aspect-ratio: auto;
+    height: clamp(9rem, 20dvh, 12rem);
     touch-action: none;
   }
 
@@ -2284,7 +2266,7 @@ html[data-theme='night'] body {
   .sheet__close { align-self: flex-end; margin-right: -0.5rem; }
   .sheet__title {
     font-size: clamp(1.45rem, 6.8vw, 2rem);
-    font-weight: 370;
+    font-weight: 230;
     letter-spacing: -0.025em;
     line-height: 1.14;
     overflow-wrap: anywhere;
@@ -2367,7 +2349,7 @@ html[data-theme='night'] body {
   --glass-blur: blur(20px) saturate(135%);
 }
 
-.room :is(.control-dock__panel, .control-dock__chip, .guide-btn, .hlabel__about,
+.room :is(.control-dock__panel, .hlabel__about,
   .glass-callout, .ghost-demo__label, .guide-overlay__dismiss, .menu__list, .stage-caption) {
   background: var(--glass);
   border: 1px solid var(--glass-edge);
@@ -2388,15 +2370,13 @@ html[data-theme='night'] body {
 .control-dock__title { font-size: 0.95rem; }
 .control-dock__min { border-radius: 50%; font-size: 1.45rem; }
 .control-dock__min:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.control-dock__chip, .room .guide-btn { min-height: 44px; min-width: 44px; }
 .room .guide-btn[data-invite] { padding-inline: 0.65rem; color: var(--ui); }
 .room .guide-btn[data-invite] .guide-btn__label { display: inline; }
-.room :is(.guide-btn, .hlabel__about, .control-dock__chip, .guide-overlay__dismiss):hover {
+.room :is(.hlabel__about, .guide-overlay__dismiss):hover {
   border-color: var(--ui);
 }
 
 .room .hlabel__actions .hbtn--primary,
-.room .guide-btn[aria-expanded='true'],
 .room .hlabel__about[aria-expanded='true'] {
   border: 1px solid rgb(255 255 255 / 25%);
   border-radius: 0.85rem;
@@ -2455,7 +2435,8 @@ html[data-theme='night'] body {
 .control-dock .stage-chip { border-radius: 0.7rem; min-height: 2.5rem; }
 .control-dock .dock-tabs + .group { margin-top: 0.8rem; }
 .control-dock .mode-card { padding: 0.55rem 0.75rem; }
-.control-dock .mode-list { gap: 0.45rem; }
+.control-dock :is(.mode-list, .stage-chip-row, .actions, .choice, .paint-presets) { gap: 0.6rem; }
+.control-dock .group > :not(legend, [hidden]) + * { margin-top: 0.8rem; }
 .control-dock .mode-card__note { font-size: 0.78rem; color: var(--ink-soft); }
 
 @media (max-width: 900px), (max-height: 560px) {
@@ -2489,7 +2470,7 @@ html[data-theme='night'] body {
   padding: 0;
 }
 .room .control-dock__chip { width: 44px; height: 44px; }
-.room .hlabel__about { min-height: 3rem; padding-inline: 1.2rem; }
+.room .hlabel__about { width: 3rem; height: 3rem; padding: 0; }
 .room .hlabel__actions .hbtn--primary[aria-pressed='true'] {
   background: var(--ink);
   color: var(--wall);
@@ -2503,7 +2484,7 @@ html[data-theme='night'] body {
 .room .control-dock__body { display: block; min-height: 0; }
 .control-dock__slot:not(:empty) + .control-dock__slot:not(:empty) { margin-top: 1rem; }
 .control-dock .mode-card { padding: 0.6rem 0.75rem; }
-.control-dock .mode-card__title { font-weight: 500; }
+.control-dock .mode-card__title { font-weight: 280; }
 .control-dock .mode-card__note { margin-top: 0.18rem; }
 .control-dock .mode-list + .stage-chip-row { margin-top: 0.85rem; }
 .paint-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
@@ -2522,11 +2503,10 @@ html[data-theme='night'] body {
   .control-dock .mode-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .control-dock .mode-card { padding: 0.5rem; }
   .control-dock .mode-card:only-child { grid-column: 1 / -1; }
-  .room .hlabel__about { width: fit-content; }
+
   .room .control-dock .mode-card__note { font-size: 0.74rem; }
   .room[data-dock='open'] .room__stage {
     top: max(3.55rem, calc(env(safe-area-inset-top) + 2.95rem));
-    bottom: calc(var(--dock-height) + max(0.65rem, env(safe-area-inset-bottom)) + 0.65rem);
   }
   .room[data-work='newton'][data-dock='closed'] .room__stage {
     top: max(3.55rem, calc(env(safe-area-inset-top) + 2.95rem));
@@ -2540,3 +2520,33 @@ html[data-theme='night'] body {
   .room[data-dock='open'] .room__stage { bottom: 0; right: calc(var(--dock-width) + 1.3rem); }
   .room[data-work='newton'][data-dock='closed'] .room__stage { bottom: 0; right: 50%; }
 }
+
+
+/* Let the stage take the space left by the actual drawer, including on tab changes. */
+@media (orientation: portrait) and (max-width: 900px) {
+  .room[data-dock='open'] {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    padding: max(3.55rem, calc(env(safe-area-inset-top) + 2.95rem)) 0 max(0.65rem, env(safe-area-inset-bottom));
+    row-gap: 0.65rem;
+  }
+  .room[data-dock='open'] .room__stage {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    min-height: 0;
+  }
+  .room .control-dock[data-open='true'] {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    justify-self: center;
+    width: min(34rem, calc(100% - 1.3rem));
+    min-width: 0;
+  }
+}
+
+.room :is(.guide-btn, .control-dock__chip):is(:hover, [aria-expanded='true'], [data-invite]) {
+  color: var(--ui);
+}
+.room .guide-btn:not([data-invite]) .guide-btn__label { display: none; }

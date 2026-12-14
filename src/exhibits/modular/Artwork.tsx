@@ -1,6 +1,6 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, onCompositionChange } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { useFrameLoop } from '../../hooks/useFrameLoop';
@@ -60,6 +60,7 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
   const kAnim = useRef(k);
   const lastSync = useRef(0);
   const dirty = useRef(true);
+  useEffect(() => onCompositionChange(() => { dirty.current = true; }), []);
 
   useEffect(() => {
     live.current = { k, n, playing, showEnvelope, sheet: room.sheet };

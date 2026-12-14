@@ -1,6 +1,6 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, observeCanvas } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { intCodec, useUrlState } from '../../hooks/useUrlState';
 import { useT, type Text } from '../../i18n/lang';
@@ -80,9 +80,7 @@ export default function HyperbolicPlane() {
     if (!c) return;
     const sync = () => setSize([c.clientWidth || 1200, c.clientHeight || 800]);
     sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(c);
-    return () => ro.disconnect();
+    return observeCanvas(c, sync);
   }, []);
 
   useEffect(() => {

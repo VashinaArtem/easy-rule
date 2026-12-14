@@ -21,6 +21,25 @@ let stageRoom: HTMLElement | null = null;
 let mobile = false;
 let labelBounds: { top: number; bottom: number } | undefined;
 
+// A label can reflow after fonts or portal content arrive without resizing
+// the canvas. Notify cached drawings after updating the shared bounds.
+const redraws = new Set<() => void>();
+
+export function onCompositionChange(redraw: () => void) {
+  redraws.add(redraw);
+  return () => { redraws.delete(redraw); };
+}
+
+export function observeCanvas(canvas: HTMLCanvasElement, sync: () => void) {
+  const observer = new ResizeObserver(sync);
+  observer.observe(canvas);
+  const unsubscribe = onCompositionChange(sync);
+  return () => {
+    observer.disconnect();
+    unsubscribe();
+  };
+}
+
 export function observeComposition(label: HTMLElement) {
   const room = label.closest<HTMLElement>('.room')!;
   stageRoom = room;
@@ -32,7 +51,11 @@ export function observeComposition(label: HTMLElement) {
     const top = dock?.getBoundingClientRect().bottom ?? (labelBounds?.top ?? 0.15) * height;
     const bottom = label.getBoundingClientRect().top;
     room.style.setProperty('--label-height', (height - bottom) + 'px');
-    if (bottom > top) labelBounds = { top: top / height, bottom: bottom / height };
+    if (bottom <= top) return;
+    const next = { top: top / height, bottom: bottom / height };
+    if (next.top === labelBounds?.top && next.bottom === labelBounds.bottom) return;
+    labelBounds = next;
+    redraws.forEach((draw) => draw());
   };
   const observer = new ResizeObserver(measure);
   observer.observe(room);

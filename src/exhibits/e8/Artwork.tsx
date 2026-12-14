@@ -1,6 +1,6 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, observeCanvas } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { boolCodec, useUrlState } from '../../hooks/useUrlState';
@@ -119,9 +119,7 @@ export default function E8Symmetry() {
       setTick((k) => k + 1);
     };
     sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(c);
-    return () => ro.disconnect();
+    return observeCanvas(c, sync);
   }, []);
 
   // Animation & draw loop

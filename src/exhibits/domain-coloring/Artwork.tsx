@@ -1,6 +1,6 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, observeCanvas } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { enumCodec, useUrlState } from '../../hooks/useUrlState';
 import { formatNumber, useLang, useT, type Text } from '../../i18n/lang';
@@ -120,15 +120,13 @@ export default function DomainColoring() {
     if (!c) return;
     const sync = () => setSize([c.clientWidth || 1200, c.clientHeight || 800]);
     sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(c);
-    return () => ro.disconnect();
+    return observeCanvas(c, sync);
   }, []);
   const [cssW, cssH] = size;
 
   const plate = useMemo<[number, number, number, number]>(
-    () => computePlate(Math.max(300, cssW), Math.max(300, cssH), sideOpen),
-    [cssW, cssH, sideOpen],
+    () => computePlate(size[0], size[1], sideOpen),
+    [size, sideOpen],
   );
 
   // Filter exact/near-exact zero–pole cancellations so matching handles vanish smoothly

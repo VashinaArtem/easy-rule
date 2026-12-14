@@ -1,6 +1,6 @@
 import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { compositionZone } from '../../app/composition';
+import { compositionZone, onCompositionChange } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
 import { screenToPlane, type PlaneView } from '../../gl/view';
@@ -86,6 +86,7 @@ export default function PenroseArtwork({ reducedMotion }: ArtworkProps) {
   const [selectedParent, setSelectedParent] = useState<number | null>(null);
   const view = useRef<PlaneView>({ ...HOME });
   const dirty = useRef(true);
+  useEffect(() => onCompositionChange(() => { dirty.current = true; }), []);
   const anim = useRef<{ start: number; from: Tri[] } | null>(null);
 
   const tris = useMemo(() => generate(level, 1), [level]);

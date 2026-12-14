@@ -19,7 +19,7 @@ const paths: Record<string, string> = {
 export function WorkAction({ children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { children: string }) {
   const { exhibit } = useRoom();
   const pressed = props['aria-pressed'];
-  const toggle = ['julia', 'lissajous', 'modular', 'slices-4d'].includes(exhibit.id);
+  const toggle = ['boy', 'julia', 'lissajous', 'modular', 'slices-4d'].includes(exhibit.id);
   const path = toggle ? (pressed ? pause : play)
     : exhibit.id === 'fourier' && pressed ? 'M5 5l14 14M19 5 5 19' : paths[exhibit.id] ?? next;
   return (

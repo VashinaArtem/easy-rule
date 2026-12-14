@@ -153,7 +153,7 @@ export const exhibitGuides: Record<string, ExhibitGuideData> = {
     demoLabel: { ru: 'Крутите фарфор — за 1 круг стрелка перевернётся!', en: 'Orbit the porcelain — 1 loop flips the arrow!' },
     formula: { ru: 'Уменьшите ширину w, чтобы раскрыть внутри ленту Мёбиуса', en: 'Lower strip width w to cut open a Möbius strip' },
     controls: { ru: 'Пауза стрелки, пресеты (Бой / Мёбиус / Плотный), прозрачность и ширина', en: 'Arrow pause, presets (Boy / Möbius / Solid), translucency & width' },
-    action: { ru: '«Следующий вид» переключает прозрачный Бой, Мёбиус и плотный фарфор', en: '“Next view” cycles translucent Boy, Möbius, and solid porcelain' },
+    action: { ru: 'Нажмите ▶, чтобы запустить стрелку. Повторное нажатие остановит её.', en: 'Press play to start the arrow. Press again to pause.' },
   },
   e8: {
     demo: 'drag-orbit',

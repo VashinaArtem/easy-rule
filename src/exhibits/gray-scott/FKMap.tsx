@@ -98,10 +98,11 @@ export function FKMap({ F, k, onChange, onCommit }: Props) {
     >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         <polyline points={curve} className="fkmap__curve" vectorEffect="non-scaling-stroke" />
-        {presets.map((p) => (
-          <circle key={p.id} cx={fx(p.F)} cy={ky(p.k)} r={LABELED_IDS.has(p.id) ? 1.8 : 1.2} className="fkmap__preset" />
-        ))}
       </svg>
+      {presets.map((p) => (
+        <span key={p.id} className="fkmap__preset" aria-hidden="true"
+          style={{ left: `${fx(p.F)}%`, top: `${(ky(p.k) / H) * 100}%` }} />
+      ))}
       {presets
         .filter((p) => LABELED_IDS.has(p.id))
         .map((p) => (
