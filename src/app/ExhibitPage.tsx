@@ -60,17 +60,7 @@ function Retired({ hall }: { hall: Hall }) {
   );
 }
 
-function RoomBar({
-  exhibit,
-  hall,
-  guideOpen,
-  onToggleGuide,
-}: {
-  exhibit: OpenExhibit;
-  hall: Hall;
-  guideOpen: boolean;
-  onToggleGuide: () => void;
-}) {
+function RoomBar({ exhibit, hall }: { exhibit: OpenExhibit; hall: Hall }) {
   const t = useT();
   const { prev, next } = neighbours(exhibit.id);
   return (
@@ -101,7 +91,6 @@ function RoomBar({
             <span className="room__step-title">{t(S.endOfRoute)}</span>
           </Link>
         )}
-        <GuideButton open={guideOpen} onToggle={onToggleGuide} />
         <LangSwitch className="room__lang" />
       </nav>
     </header>
@@ -231,7 +220,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
         data-guide={guideOpen ? 'open' : 'closed'}
         data-dock={dockOpen ? 'open' : 'closed'}
       >
-        <RoomBar exhibit={exhibit} hall={hall} guideOpen={guideOpen} onToggleGuide={() => setGuideOpen(!guideOpen)} />
+        <RoomBar exhibit={exhibit} hall={hall} />
         <ArtworkStage exhibit={exhibit} />
 
         {/* Dynamic live status centered right under the artwork figure (e.g. Boy's surface normal loop) */}
@@ -288,9 +277,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
               </div>
             ) : (
               <div className="control-dock__idle">
-                <span className="dock-guide">
-                  <GuideButton open={guideOpen} onToggle={() => setGuideOpen(!guideOpen)} />
-                </span>
+                <GuideButton open={guideOpen} onToggle={() => setGuideOpen(!guideOpen)} />
                 <button
                   type="button"
                   className="control-dock__chip"

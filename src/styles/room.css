@@ -1555,6 +1555,12 @@ html[data-theme='night'] body {
   right: var(--gutter);
 }
 
+.control-dock__idle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .control-dock[hidden] {
   display: none;
 }
@@ -2110,12 +2116,6 @@ html[data-theme='night'] body {
     min-height: 1.95rem;
     font-size: 0.78rem;
   }
-  .room__route .guide-btn { display: none; }
-  .control-dock__idle {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
   .room__step-dir {
     font-size: 0.95rem;
     font-weight: 280;
@@ -2300,18 +2300,6 @@ html[data-theme='night'] body {
   justify-content: flex-start;
   flex-wrap: wrap;
   pointer-events: auto;
-}
-
-.dock-guide {
-  display: none;
-  align-items: center;
-}
-
-
-@media (max-width: 900px), (max-height: 560px) {
-  .dock-guide {
-    display: inline-flex;
-  }
 }
 
 @media (max-height: 600px) {

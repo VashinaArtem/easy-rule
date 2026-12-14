@@ -13,7 +13,6 @@ export function GuideButton({ open, onToggle }: { open: boolean; onToggle: () =>
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      // Only the visible copy (navigation or mobile dock) owns the invitation.
       if (!button.current?.getClientRects().length) return;
       try {
         if (localStorage.getItem(SEEN_KEY)) return;
