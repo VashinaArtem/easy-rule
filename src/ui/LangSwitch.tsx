@@ -10,7 +10,7 @@ export function LangSwitch({ className = '' }: { className?: string }) {
   return (
     <div className={`lang-switch ${className}`} role="group" aria-label={tr(S.language, lang)}>
       <button type="button" lang={next} aria-label={FULL[next]} onClick={() => setLang(next)}>
-        {NAMES[lang]}
+        {NAMES[next]}
       </button>
     </div>
   );
