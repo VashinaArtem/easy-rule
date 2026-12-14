@@ -19,7 +19,7 @@ export function isPhoneLayout(width: number, height: number): boolean {
 // drawing and hit testing agree for both CSS and device pixel coordinates.
 let stageRoom: HTMLElement | null = null;
 let mobile = false;
-let labelBounds: { top: number; bottom: number } | undefined;
+let labelBounds: { top: number; bottom: number; left: number } | undefined;
 
 // A label can reflow after fonts or portal content arrive without resizing
 // the canvas. Notify cached drawings after updating the shared bounds.
@@ -49,11 +49,11 @@ export function observeComposition(label: HTMLElement) {
     mobile = isPhoneLayout(room.clientWidth, height);
     const dock = room.querySelector('.control-dock[data-open="false"]');
     const top = dock?.getBoundingClientRect().bottom ?? (labelBounds?.top ?? 0.15) * height;
-    const bottom = label.getBoundingClientRect().top;
+    const { top: bottom, left } = label.getBoundingClientRect();
     room.style.setProperty('--label-height', (height - bottom) + 'px');
     if (bottom <= top) return;
-    const next = { top: top / height, bottom: bottom / height };
-    if (next.top === labelBounds?.top && next.bottom === labelBounds.bottom) return;
+    const next = { top: top / height, bottom: bottom / height, left: left / room.clientWidth };
+    if (next.top === labelBounds?.top && next.bottom === labelBounds.bottom && next.left === labelBounds.left) return;
     labelBounds = next;
     redraws.forEach((draw) => draw());
   };
@@ -86,10 +86,10 @@ export function compositionZone(width: number, height: number, sidePanelOpen = f
     const bottom = Math.max(0.44, Math.min(0.76, labelBounds?.bottom ?? 0.74));
     return { x: width * 0.09, y: height * 0.1, w: width * 0.82, h: height * (bottom - 0.12) };
   }
-  if (isPhoneLayout(width, height)) {
-    if (width > height) {
+  if (stageRoom ? mobile : isPhoneLayout(width, height)) {
+    if (width > height && (labelBounds?.left ?? 1) > 0.4) {
       // Landscape phone: label and console sit in the right column.
-      return { x: width * 0.04, y: height * 0.12, w: width * 0.62, h: height * 0.8 };
+      return { x: width * 0.04, y: height * 0.12, w: width * ((labelBounds?.left ?? 0.68) - 0.06), h: height * 0.8 };
     }
     const { top, bottom } = labelBounds ?? { top: 0.15, bottom: 0.79 };
     const h = Math.max(0.1, bottom - top - 0.04) * height;
@@ -97,7 +97,7 @@ export function compositionZone(width: number, height: number, sidePanelOpen = f
   }
   // About and Controls float above the hall. The figure stays centered either way.
   void sidePanelOpen;
-  if (stageRoom?.dataset.work === 'chladni' && labelBounds) {
+  if (labelBounds && (stageRoom?.dataset.work === 'chladni' || stageRoom?.dataset.work === 'domain-coloring')) {
     const bottom = Math.max(0.44, Math.min(0.76, labelBounds.bottom));
     return { x: width * 0.15, y: height * 0.1, w: width * 0.7, h: height * (bottom - 0.12) };
   }

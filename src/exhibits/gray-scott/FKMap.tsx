@@ -109,6 +109,7 @@ export function FKMap({ F, k, onChange, onCommit }: Props) {
           <span
             key={p.id}
             className="fkmap__zone"
+            data-pattern={p.id}
             style={{ left: `${(fx(p.F) / W) * 100}%`, top: `${(ky(p.k) / H) * 100}%` }}
             aria-hidden="true"
           >

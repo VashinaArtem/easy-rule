@@ -1849,6 +1849,9 @@ html[data-theme='night'] body {
   white-space: nowrap;
 }
 
+/* Leave space for the adjacent, slightly higher Solitons marker. */
+.fkmap__zone[data-pattern='mitosis'] { margin-top: -1rem; }
+
 .dock-tabs {
   display: grid;
   grid-auto-flow: column;
