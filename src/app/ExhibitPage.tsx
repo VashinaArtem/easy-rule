@@ -7,7 +7,7 @@ import { useT } from '../i18n/lang';
 import { S } from '../i18n/strings';
 import { ArtworkError } from '../ui/controls';
 import { ExhibitGuideOverlay, GuideButton } from '../ui/ExhibitGuide';
-import { FirstTouchCue } from '../ui/FirstTouchCue';
+import { observeComposition } from './composition';
 import { LangSwitch } from '../ui/LangSwitch';
 import { NotFound } from './NotFound';
 import { RoomContext, type SheetTab } from './room';
@@ -143,16 +143,19 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
   const [dock, setDock] = useState<HTMLElement | null>(null);
   const [sheet, setSheetState] = useState<SheetTab | null>(null);
   const [guideOpen, setGuideOpenState] = useState(false);
-  const [dockOpen, setDockOpenState] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia(DESKTOP_MQ).matches : true,
-  );
+  const [dockOpen, setDockOpenState] = useState(false);
+  const label = useRef<HTMLElement>(null);
+
+  useEffect(() => observeComposition(label.current!), []);
 
   useEffect(() => {
-    const mq = window.matchMedia(DESKTOP_MQ);
-    const onChange = (e: MediaQueryListEvent) => setDockOpenState(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
+    if (!dockOpen || guideOpen || sheet) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDockOpenState(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [dockOpen, guideOpen, sheet]);
 
   const setSheet = (tab: SheetTab | null) => {
     setSheetState(tab);
@@ -229,13 +232,12 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
       >
         <RoomBar exhibit={exhibit} hall={hall} guideOpen={guideOpen} onToggleGuide={() => setGuideOpen(!guideOpen)} />
         <ArtworkStage exhibit={exhibit} />
-        <FirstTouchCue exhibitId={exhibit.id} hidden={sheet !== null || guideOpen} />
 
         {/* Dynamic live status centered right under the artwork figure (e.g. Boy's surface normal loop) */}
         <div className="stage-caption" ref={setCaption} aria-live="polite" />
 
         {/* Bottom-left wall label: title, live formula, and "About" button directly underneath */}
-        <section className="hlabel" aria-labelledby="label-title">
+        <section ref={label} className="hlabel" aria-labelledby="label-title">
           <h1 id="label-title" className="hlabel__title">
             {t(exhibit.title)}
           </h1>
@@ -270,10 +272,10 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
                     type="button"
                     className="control-dock__min"
                     onClick={() => setDockOpen(false)}
-                    aria-label={t(S.minimize)}
-                    title={t(S.minimize)}
+                    aria-label={t(S.close)}
+                    title={t(S.close)}
                   >
-                    −
+                    ×
                   </button>
                 </div>
                 <div className="control-dock__body">
@@ -292,7 +294,11 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
                   onClick={() => setDockOpen(true)}
                   aria-expanded="false"
                 >
-                  <span className="control-dock__chip-dot" aria-hidden="true" />
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <path d="M2 6h3m5 0h8M2 14h8m5 0h3" />
+                    <circle cx="7.5" cy="6" r="2.5" />
+                    <circle cx="12.5" cy="14" r="2.5" />
+                  </svg>
                   <span>{t(S.controlsBtn)}</span>
                 </button>
               </div>

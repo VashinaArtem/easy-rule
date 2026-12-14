@@ -77,6 +77,7 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
   const handlesRef = useRef<HTMLDivElement>(null);
   const gl = useRef<{ gl: WebGL2RenderingContext; prog: Program; vao: WebGLVertexArrayObject; target: ScaledTarget } | null>(null);
   const view = useRef<PlaneView>({ ...HOME });
+  const autoFit = useRef(true);
   const dirty = useRef(true);
   const interacting = useRef(false);
   const dragging = useRef<number | null>(null);
@@ -113,6 +114,7 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
     minScale: 1e-4,
     maxScale: 20,
     onChange: (active) => {
+      autoFit.current = false;
       interacting.current = active;
       dirty.current = true;
     },
@@ -139,6 +141,10 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
     if (fitCanvas(canvas, 2)) dirty.current = true;
     if (!dirty.current) return;
     dirty.current = false;
+    if (autoFit.current) {
+      // Keep all three initial handles inside the usable portrait width.
+      view.current.scale = Math.max(HOME.scale, 1.12 * canvas.clientHeight / Math.max(1, canvas.clientWidth));
+    }
     const ctx = g.gl;
     const W = ctx.drawingBufferWidth;
     const H = ctx.drawingBufferHeight;
@@ -222,6 +228,7 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
   };
   const symmetric = () => {
     setRoots(rootsOfUnity(roots.length, 1, Math.PI / 2));
+    autoFit.current = true;
     view.current = { ...HOME };
     dirty.current = true;
   };

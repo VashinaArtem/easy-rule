@@ -3,51 +3,58 @@
  * two float32 values, giving ~46 bits of mantissa on GPUs that only have
  * float32. Algorithms after Dekker (1971) and Thall (2006).
  *
- * `u_one` is a uniform equal to 1.0. Multiplying by it stops shader compilers
- * from algebraically simplifying (s - a) - b style error terms to zero.
+ * Each error term needs the rounded float32 intermediate. Some GPU compilers
+ * reassociate arithmetic even through multiplication by a uniform 1.0.
+ * A runtime zero bit offset preserves every bit while enforcing a rounding boundary.
  */
 export const DF64_GLSL = /* glsl */ `
-uniform float u_one;
+uniform highp uint u_dfZero;
+
+float rounded(float x) {
+  return uintBitsToFloat(floatBitsToUint(x) + u_dfZero);
+}
 
 vec2 quickTwoSum(float a, float b) {
-  float s = (a + b) * u_one;
-  float e = b - (s - a) * u_one;
+  float s = rounded(a + b);
+  float e = rounded(b - rounded(s - a));
   return vec2(s, e);
 }
 
 vec2 twoSum(float a, float b) {
-  float s = (a + b) * u_one;
-  float v = (s - a) * u_one;
-  float e = (a - (s - v) * u_one) + (b - v);
+  float s = rounded(a + b);
+  float v = rounded(s - a);
+  float e = rounded(a - rounded(s - v)) + rounded(b - v);
   return vec2(s, e);
 }
 
 vec2 splitF(float a) {
-  float t = (4097.0 * a) * u_one;
-  float hi = t - (t - a) * u_one;
-  return vec2(hi, a - hi);
+  float t = rounded(4097.0 * a);
+  float hi = rounded(t - rounded(t - a));
+  return vec2(hi, rounded(a - hi));
 }
 
 vec2 twoProd(float a, float b) {
-  float p = (a * b) * u_one;
+  float p = rounded(a * b);
   vec2 A = splitF(a);
   vec2 B = splitF(b);
-  float err = ((A.x * B.x - p) + A.x * B.y + A.y * B.x) + A.y * B.y;
-  return vec2(p, err);
+  float err = rounded(rounded(A.x * B.x) - p);
+  err = rounded(err + rounded(A.x * B.y));
+  err = rounded(err + rounded(A.y * B.x));
+  return vec2(p, rounded(err + rounded(A.y * B.y)));
 }
 
 vec2 dfAdd(vec2 a, vec2 b) {
   vec2 s = twoSum(a.x, b.x);
   vec2 t = twoSum(a.y, b.y);
-  s.y += t.x;
+  s.y = rounded(s.y + t.x);
   s = quickTwoSum(s.x, s.y);
-  s.y += t.y;
+  s.y = rounded(s.y + t.y);
   return quickTwoSum(s.x, s.y);
 }
 
 vec2 dfMul(vec2 a, vec2 b) {
   vec2 p = twoProd(a.x, b.x);
-  p.y += a.x * b.y + a.y * b.x;
+  p.y = rounded(p.y + rounded(rounded(a.x * b.y) + rounded(a.y * b.x)));
   return quickTwoSum(p.x, p.y);
 }
 `;

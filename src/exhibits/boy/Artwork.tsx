@@ -191,7 +191,7 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
     const z = compositionZone(W, H, sideOpenRef.current);
     const offX = z.x + z.w * 0.5 - W * 0.5;
     const offY = z.y + z.h * 0.5 - H * 0.5;
-    tr.camera.position.z = W < H ? 9.2 : 6.2;
+    tr.camera.position.z = W < H ? Math.max(9.2, 5.1 * H / W) : 6.2;
     tr.camera.setViewOffset(W, H, -offX, -offY, W, H);
     tr.group.rotation.set(camRef.current.pitch, camRef.current.yaw, 0);
     tr.renderer.render(tr.scene, tr.camera);

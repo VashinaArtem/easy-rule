@@ -26,7 +26,7 @@ export const themes: Record<ThemeId, HallTheme> = {
     ink: '#192D49',
     inkSoft: '#514D43',
     line: '#B6AA91',
-    ui: '#A2371F',
+    ui: '#2E47F5',
     materials: {},
   },
   infinity: {

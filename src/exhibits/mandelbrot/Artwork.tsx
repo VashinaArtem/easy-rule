@@ -6,14 +6,14 @@ import { useFrameLoop } from '../../hooks/useFrameLoop';
 import { usePanZoom } from '../../hooks/usePanZoom';
 import { enumCodec, numberCodec, readUrlParam, useUrlState, writeUrlParam } from '../../hooks/useUrlState';
 import { useLang, useT, type Localized } from '../../i18n/lang';
-import { ActionButton, ArtworkError, Choice, Group, Slider } from '../../ui/controls';
+import { ArtworkError, Choice, Group, Slider } from '../../ui/controls';
 import { DockTabs } from '../../ui/DockTabs';
 import { LiveNumber } from '../../ui/LiveNumber';
 import type { ArtworkProps } from '../types';
 import { autoIterations } from '../escape-time/math';
 import { formatComplex, formatZoom } from '../escape-time/format';
 import { getPalette, hallPalettes, paletteIds } from '../escape-time/palettes';
-import { EscapeTimeRenderer } from '../escape-time/renderer';
+import { EscapeTimeRenderer, FLOAT_LIMIT } from '../escape-time/renderer';
 import { flyTo } from './flight';
 import { HOME, locations } from './locations';
 
@@ -32,12 +32,7 @@ const L: Record<string, Localized> = {
   },
   zoomLabel: { ru: 'Масштаб', en: 'Magnification' },
   places: { ru: 'Красивые места', en: 'Landmarks' },
-  placesCaption: {
-    ru: 'Нажмите на любую карточку — камера плавно прилетит туда.',
-    en: 'Click any card to fly smoothly to that landmark.',
-  },
   nextPlace: { ru: 'Следующее место', en: 'Next landmark' },
-  resetHome: { ru: 'Весь вид', en: 'Full view' },
   color: { ru: 'Цвет', en: 'Color' },
   palette: { ru: 'Палитра', en: 'Palette' },
   rhythm: { ru: 'Ритм полос', en: 'Band rhythm' },
@@ -53,22 +48,29 @@ const L: Record<string, Localized> = {
   f32: { ru: 'Обычная точность (float32)', en: 'Standard precision (float32)' },
   limit: { ru: 'Дальше не приблизить: предел точности.', en: 'Cannot zoom further: precision limit.' },
   noDf64: {
-    ru: 'GPU не прошёл проверку df64, поэтому глубина ограничена ×10³.',
-    en: 'GPU failed the df64 check, so depth is limited to ×10³.',
+    ru: 'GPU не прошёл проверку df64, поэтому глубина ограничена ×4 200.',
+    en: 'GPU failed the df64 check, so depth is limited to ×4,200.',
   },
 };
 
-const THUMB_W = 84;
-const THUMB_H = 56;
+// The full set extends about 1.4 units to the left of the home centre.
+function homeScale(canvas: HTMLCanvasElement) {
+  return Math.max(HOME.scale, 1.5 * canvas.clientHeight / Math.max(1, canvas.clientWidth));
+}
+
+const MAX_SCALE = 5;
+const THUMB_W = 144;
+const THUMB_H = 88;
 const thumbCache = new Map<string, ImageData>();
 
 /** Fast 2D-canvas Mandelbrot thumbnail (zero WebGL contexts, cached per location). */
 function renderThumb(id: string, v: PlaneView): ImageData {
-  const cached = thumbCache.get(id);
+  const key = `${id}:${v.scale}`;
+  const cached = thumbCache.get(key);
   if (cached) return cached;
   const img = new ImageData(THUMB_W, THUMB_H);
   const d = img.data;
-  const maxIter = Math.min(2800, Math.max(90, Math.round(autoIterations(v.scale, 1))));
+  const maxIter = autoIterations(v.scale, 1);
   const aspect = THUMB_W / THUMB_H;
   for (let py = 0; py < THUMB_H; py++) {
     const ci = v.cy + (0.5 - (py + 0.5) / THUMB_H) * 2 * v.scale;
@@ -93,7 +95,7 @@ function renderThumb(id: string, v: PlaneView): ImageData {
         const mag = Math.sqrt(zr * zr + zi * zi);
         const nu = iter + 1 - Math.log2(Math.max(1, Math.log2(Math.max(1.0001, mag))));
         const band = 0.5 + 0.5 * Math.cos(nu * 0.42);
-        const deep = v.scale < 0.01 ? 1 : 0;
+        const deep = HOME.scale / v.scale > 1e4;
         // Print paper + cobalt/gold glow matching the hall palette
         d[off] = Math.round(deep ? 32 + 195 * band : 225 - 170 * band);
         d[off + 1] = Math.round(deep ? 36 + 152 * band : 228 - 140 * band);
@@ -102,7 +104,7 @@ function renderThumb(id: string, v: PlaneView): ImageData {
       }
     }
   }
-  thumbCache.set(id, img);
+  thumbCache.set(key, img);
   return img;
 }
 
@@ -123,7 +125,7 @@ function viewFromUrl(): PlaneView {
   const y = Number(readUrlParam('y'));
   const s = Number(readUrlParam('s'));
   if (readUrlParam('x') !== null && Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(s) && s > 0) {
-    return { cx: x, cy: y, scale: Math.min(2.5, s) };
+    return { cx: x, cy: y, scale: Math.min(MAX_SCALE, s) };
   }
   return { ...HOME };
 }
@@ -136,14 +138,21 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   const view = useRef<PlaneView>(viewFromUrl());
   const dirty = useRef(true);
   const interacting = useRef(false);
-  const flight = useRef<((t: number) => PlaneView | null) | null>(null);
+  const flight = useRef<{ sample: ReturnType<typeof flyTo>; target: PlaneView } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paletteId, setPaletteId] = useUrlState('palette', 'print', paletteCodec);
   const [detail, setDetail] = useUrlState('detail', 1, detailCodec);
   const [density, setDensity] = useUrlState('rhythm', 1.2, densityCodec);
   const [deepOk, setDeepOk] = useState(true);
+  const destinations = deepOk ? locations : locations.map((loc) => loc.id !== 'deep' ? loc : {
+    ...loc,
+    name: { ru: 'Предел ×4 200', en: 'Limit ×4,200' },
+    view: { ...loc.view, scale: FLOAT_LIMIT },
+  });
   const [snapshot, setSnapshot] = useState<PlaneView>(view.current);
-  const [location, setLocation] = useState<string | null>('home');
+  const [location, setLocation] = useState<string | null>(() =>
+    locations.find(({ view: v }) => v.cx === view.current.cx && v.cy === view.current.cy && v.scale === view.current.scale)?.id ?? null,
+  );
   const [dockTab, setDockTab] = useState<'places' | 'color'>('places');
 
   const palette = getPalette(paletteId);
@@ -180,7 +189,7 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
 
   usePanZoom(canvasRef, view, {
     minScale,
-    maxScale: 2.5,
+    maxScale: MAX_SCALE,
     onChange: (active) => {
       flight.current = null;
       interacting.current = active;
@@ -195,11 +204,21 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
     const r = rendererRef.current;
     const canvas = canvasRef.current;
     if (!r || !canvas) return;
-    if (fitCanvas(canvas, 2)) dirty.current = true;
+    if (fitCanvas(canvas, 2) || dirty.current) {
+      if (location === 'home' && !flight.current && !interacting.current) {
+        const scale = Math.min(MAX_SCALE, homeScale(canvas));
+        if (view.current.scale !== scale) {
+          view.current = { ...HOME, scale };
+          setSnapshot({ ...view.current });
+        }
+      }
+      dirty.current = true;
+    }
     if (flight.current) {
-      const v = flight.current(time);
+      const v = flight.current.sample(time);
       if (v) view.current = v;
       else {
+        view.current = flight.current.target;
         flight.current = null;
         interacting.current = false;
         publishView();
@@ -219,8 +238,9 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
   });
 
   const goTo = (id: string) => {
-    const loc = locations.find((l) => l.id === id)!;
+    const loc = destinations.find((l) => l.id === id)!;
     const target = { ...loc.view, scale: Math.max(loc.view.scale, rendererRef.current?.minScale ?? 0) };
+    if (id === 'home' && canvasRef.current) target.scale = Math.min(MAX_SCALE, homeScale(canvasRef.current));
     setLocation(id);
     if (reducedMotion) {
       view.current = target;
@@ -229,24 +249,24 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
       return;
     }
     interacting.current = true;
-    flight.current = flyTo(view.current, target, performance.now() / 1000);
+    flight.current = { sample: flyTo(view.current, target, performance.now() / 1000), target };
   };
 
   const flyNext = () => {
-    const idx = locations.findIndex((l) => l.id === location);
-    const next = locations[(idx + 1) % locations.length];
+    const idx = destinations.findIndex((l) => l.id === location);
+    const next = destinations[(idx + 1) % destinations.length];
     goTo(next.id);
   };
 
   const setZoom = (nextZoom: number) => {
     flight.current = null;
-    view.current.scale = Math.max(minScale, Math.min(2.5, HOME.scale / nextZoom));
+    view.current.scale = Math.max(minScale, Math.min(MAX_SCALE, HOME.scale / nextZoom));
     setLocation(null);
     dirty.current = true;
     publishView();
   };
 
-  const zoom = Math.max(0.5, HOME.scale / snapshot.scale);
+  const zoom = HOME.scale / snapshot.scale;
   const deep = rendererRef.current?.usesDf64(snapshot.scale) ?? false;
   const atLimit = snapshot.scale <= minScale * 1.01;
 
@@ -260,7 +280,7 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
         <span>z → z² + c</span>{' '}
         <LiveNumber
           value={zoom}
-          min={HOME.scale / 2.5}
+          min={HOME.scale / MAX_SCALE}
           max={maxZoom}
           scale="log"
           onChange={setZoom}
@@ -306,26 +326,20 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
           ]}
         />
         {dockTab === 'places' ? (
-          <Group title={t(L.places)}>
-            <div className="landmark-grid">
-              {locations.map((loc) => (
-                <button
-                  key={loc.id}
-                  type="button"
-                  className="landmark-card"
-                  aria-current={location === loc.id ? 'true' : undefined}
-                  onClick={() => goTo(loc.id)}
-                >
-                  <LandmarkThumb id={loc.id} view={loc.view} />
-                  <span>{t(loc.name)}</span>
-                </button>
-              ))}
-            </div>
-            <p className="dock-section__caption">{t(L.placesCaption)}</p>
-            <div className="actions">
-              <ActionButton onClick={() => goTo('home')}>{t(L.resetHome)}</ActionButton>
-            </div>
-          </Group>
+          <div className="landmark-grid">
+            {destinations.map((loc) => (
+              <button
+                key={loc.id}
+                type="button"
+                className="landmark-card"
+                aria-current={location === loc.id ? 'true' : undefined}
+                onClick={() => goTo(loc.id)}
+              >
+                <LandmarkThumb id={loc.id} view={loc.view} />
+                <span>{t(loc.name)}</span>
+              </button>
+            ))}
+          </div>
         ) : (
           <Group title={t(L.color)}>
             <Choice label={t(L.palette)} value={paletteId} onChange={setPaletteId} columns={2} options={hallPalettes.map((p) => ({ value: p.id, label: t(p.name) }))} />

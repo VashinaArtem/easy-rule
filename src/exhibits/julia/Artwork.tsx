@@ -72,6 +72,7 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<EscapeTimeRenderer | null>(null);
   const view = useRef<PlaneView>({ ...HOME });
+  const autoFit = useRef(true);
   const dirty = useRef(true);
   const interacting = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,8 +105,9 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
 
   usePanZoom(canvasRef, view, {
     minScale: FLOAT_LIMIT,
-    maxScale: 3,
+    maxScale: 5,
     onChange: (active) => {
+      autoFit.current = false;
       interacting.current = active;
       dirty.current = true;
       if (!active) setZoom(HOME.scale / view.current.scale);
@@ -145,6 +147,13 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
     if (!dirty.current) return;
     dirty.current = false;
     const v = view.current;
+    if (autoFit.current) {
+      const scale = Math.min(5, Math.max(HOME.scale, 1.48 * canvas.clientHeight / Math.max(1, canvas.clientWidth)));
+      if (v.scale !== scale) {
+        v.scale = scale;
+        setZoom(HOME.scale / scale);
+      }
+    }
     r.draw({ view: v, c: cRef.current, maxIter: autoIterations(v.scale, detail), palette, density: 1.2, interactive: interacting.current || walking });
   });
 
@@ -157,6 +166,7 @@ export default function JuliaArtwork({ reducedMotion }: ArtworkProps) {
   };
 
   const resetView = () => {
+    autoFit.current = true;
     view.current = { ...HOME };
     setZoom(1);
     dirty.current = true;

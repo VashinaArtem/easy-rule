@@ -282,7 +282,7 @@ export default function GyroidExhibit() {
     // Offset camera view center into compositionZone cleanly; comfortable base distance divided by user zoom
     const offX = (z.x + z.w * 0.5) - W * 0.5;
     const offY = (z.y + z.h * 0.5) - H * 0.5;
-    const baseDist = W < H ? 13.0 : 9.6;
+    const baseDist = W < H ? Math.max(13.0, 6.7 * H / W) : 9.6;
     tr.camera.position.z = baseDist / clamp(camRef.current.zoom, 0.4, 2.4);
     tr.camera.setViewOffset(W, H, -offX, -offY, W, H);
     tr.group.rotation.set(camRef.current.pitch, camRef.current.yaw, 0);

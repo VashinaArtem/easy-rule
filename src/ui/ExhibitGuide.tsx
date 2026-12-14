@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { exhibitGuides, type GuideDemoKind } from '../exhibits/guides';
 import { useT } from '../i18n/lang';
 import { S } from '../i18n/strings';
@@ -8,43 +8,45 @@ const SEEN_KEY = 'easy-rule:guide-seen';
 /** Button placed in the top room bar to toggle the interactive glass guide + animated gesture demo. */
 export function GuideButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const t = useT();
-  const [pulse, setPulse] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const [invite, setInvite] = useState(false);
 
   useEffect(() => {
-    try {
-      if (typeof window !== 'undefined' && !window.sessionStorage.getItem(SEEN_KEY)) {
-        setPulse(true);
-        const id = window.setTimeout(() => setPulse(false), 5500);
-        return () => window.clearTimeout(id);
+    const frame = requestAnimationFrame(() => {
+      // Only the visible copy (navigation or mobile dock) owns the invitation.
+      if (!button.current?.getClientRects().length) return;
+      try {
+        if (localStorage.getItem(SEEN_KEY)) return;
+        localStorage.setItem(SEEN_KEY, '1');
+        setInvite(true);
+      } catch {
+        // With storage disabled the guide remains available without a prompt.
       }
-    } catch {
-      // Ignore storage restrictions
-    }
+    });
+    const timer = window.setTimeout(() => setInvite(false), 6000);
+    const dismiss = () => setInvite(false);
+    window.addEventListener('pointerdown', dismiss, { once: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', dismiss);
+    };
   }, []);
-
-  const handleClick = () => {
-    setPulse(false);
-    try {
-      window.sessionStorage.setItem(SEEN_KEY, '1');
-    } catch {
-      // Ignore storage restrictions
-    }
-    onToggle();
-  };
 
   return (
     <button
       type="button"
       className="guide-btn"
-      data-pulse={pulse ? 'true' : undefined}
+      ref={button}
+      data-invite={invite || undefined}
       aria-expanded={open}
       aria-label={t(S.guideAria)}
-      onClick={handleClick}
+      onClick={() => { setInvite(false); onToggle(); }}
     >
       <span className="guide-btn__mark" aria-hidden="true">
         ?
       </span>
-      <span className="guide-btn__label">{t(S.guideBtn)}</span>
+      <span className="guide-btn__label">{invite ? t({ ru: 'Как управлять', en: 'How to use' }) : t(S.guideBtn)}</span>
     </button>
   );
 }
@@ -138,7 +140,7 @@ function measureDemoAnchor(kind: GuideDemoKind): DemoAnchor {
   const compact = vw <= 900;
   return {
     x: Math.round(compact ? vw * 0.5 : vw * 0.43),
-    y: Math.round(compact ? vh * 0.36 : vh * 0.44),
+    y: Math.round(compact ? vh * 0.35 : vh * 0.44),
   };
 }
 
@@ -298,10 +300,12 @@ export function ExhibitGuideOverlay({
 
       {isMobile ? (
         <div className="guide-mobile-stack" aria-live="polite">
-          <div className="glass-callout glass-callout--mobile">
-            <span className="glass-callout__dot" aria-hidden="true" />
-            <span>{t(S.guideInControls)}</span>
-          </div>
+          {[guide.formula, guide.controls, guide.action].map((tip, index) => tip && (
+            <div key={index} className="glass-callout glass-callout--mobile">
+              <span className="glass-callout__dot" aria-hidden="true" />
+              <span>{t(tip)}</span>
+            </div>
+          ))}
         </div>
       ) : (
         callouts.map((c) => (
@@ -318,7 +322,7 @@ export function ExhibitGuideOverlay({
         ))
       )}
 
-      <div className="guide-overlay__dismiss">{t(S.guideCloseHint)}</div>
+      <button type="button" className="guide-overlay__dismiss">{t(S.close)} ×</button>
     </div>
   );
 }

@@ -78,7 +78,7 @@ export class EscapeTimeRenderer {
     const [yh, yl] = dfSplitDouble(view.cy);
     gl.uniform4f(u.u_centerDF, xh, xl, yh, yl);
     gl.uniform1f(u.u_scale, view.scale);
-    gl.uniform1f(u.u_one, 1);
+    if (deep) gl.uniform1ui(u.u_dfZero, 0);
     gl.uniform2f(u.u_c, frame.c?.[0] ?? 0, frame.c?.[1] ?? 0);
     gl.uniform1i(u.u_maxIter, frame.maxIter);
     gl.uniform1i(u.u_ss, ss);
@@ -112,7 +112,7 @@ export class EscapeTimeRenderer {
       const t = new ScaledTarget(gl);
       t.bind(1, 1);
       gl.useProgram(prog.program);
-      gl.uniform1f(prog.u.u_one, 1);
+      gl.uniform1ui(prog.u.u_dfZero, 0);
       gl.uniform2f(prog.u.u_a, a[0], a[1]);
       gl.uniform2f(prog.u.u_b, b[0], b[1]);
       gl.uniform2f(prog.u.u_mul, mul[0], mul[1]);
