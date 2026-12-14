@@ -56,9 +56,9 @@ export const palettes: EscapePalette[] = [
   {
     id: 'ink',
     name: { ru: 'Тушь', en: 'Ink' },
-    stops: ['#e3e6e2', '#d9ddd9', '#c3cad3', '#a9b3d6', '#d9ddd9'],
-    inside: '#1c2024',
-    edge: '#1c2024',
+    stops: [themes.lobby.wall, '#f1ead6', '#e3decb', '#c4c6bc', '#efeadb'],
+    inside: themes.lobby.ink,
+    edge: themes.lobby.ink,
     edgeAmount: 0.92,
   },
 ];

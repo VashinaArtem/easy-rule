@@ -21,12 +21,12 @@ export interface HallTheme {
 export const themes: Record<ThemeId, HallTheme> = {
   lobby: {
     scheme: 'light',
-    wall: '#E3E6E2',
-    surface: '#D3D8D2',
-    ink: '#1C2024',
-    inkSoft: '#4A5157',
-    line: '#B9C0B9',
-    ui: '#2E47F5',
+    wall: '#F6EFDC',
+    surface: '#EAE0C7',
+    ink: '#192D49',
+    inkSoft: '#514D43',
+    line: '#B6AA91',
+    ui: '#A2371F',
     materials: {},
   },
   infinity: {

@@ -123,10 +123,19 @@ export function Hero() {
     s.lastInput = performance.now();
   };
 
+  const [first, second] = t(S.site).split(' ');
   const touch = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
 
   return (
     <header className="hero" data-failed={failed} ref={heroRef}>
+      <div className="hero__mast">
+        <a className="hero__route" href="#route-title">{t({ ru: 'Все залы', en: 'All halls' })} ↓</a>
+        <svg className="hero__seal" viewBox="-20 -20 40 40" fill="none" stroke="currentColor" aria-hidden="true">
+          {Array.from({ length: 9 }, (_, i) => (
+            <ellipse key={i} rx="18" ry="7" transform={`rotate(${i * 20})`} />
+          ))}
+        </svg>
+      </div>
       <div className="hero__art" data-failed={failed}>
         <canvas ref={canvasRef} className="hero__canvas" aria-hidden="true" />
         {!failed && (
@@ -138,8 +147,7 @@ export function Hero() {
       </div>
       <div className="hero__text">
         <p className="hero__kicker">{t({ ru: 'Выставка о красоте математики', en: 'An exhibition on the beauty of mathematics' })}</p>
-        <a className="hero__route" href="#route-title">{t({ ru: 'Все залы', en: 'All halls' })} ↓</a>
-        <h1 className="hero__title">{t(S.site)}</h1>
+        <h1 className="hero__title">{first} <em>{second}</em></h1>
         <p className="hero__byline">
           {t(S.creatorRole)}
           <span className="hero__byline-sep" aria-hidden="true">
@@ -156,8 +164,8 @@ export function Hero() {
         </p>
         <p className="hero__lead">
           {touch
-            ? t({ ru: 'Проведите пальцем по странице: точка c сдвигается, и узор Жюлиа меняется вместе с ней.', en: 'Drag a finger across the page: point c shifts and the Julia pattern changes with it.' })
-            : t({ ru: 'Ведите курсором по странице: точка c сдвигается, и узор Жюлиа меняется вместе с ней.', en: 'Move the cursor across the page: point c shifts and the Julia pattern changes with it.' })}
+            ? t({ ru: 'Ведите пальцем по листу, чтобы менять узор Жюлиа.', en: 'Drag a finger across the page: point c shifts and the Julia pattern changes with it.' })
+            : t({ ru: 'Ведите курсором по листу, чтобы менять узор Жюлиа.', en: 'Move the cursor across the page: point c shifts and the Julia pattern changes with it.' })}
         </p>
         <Link to="/hall/infinity" className="hero__enter">
           {t({ ru: 'Войти в первый зал', en: 'Enter the first hall' })}
@@ -168,7 +176,7 @@ export function Hero() {
           <canvas ref={mapRef} />
           <span className="hero__marker" ref={markerRef} />
         </div>
-        <figcaption>{t({ ru: 'Где сейчас c: на границе множества Мандельброта', en: 'Where c is now: on the Mandelbrot set boundary' })}</figcaption>
+        <figcaption>{t({ ru: 'Точка c на карте Мандельброта', en: 'Point c on the Mandelbrot map' })}</figcaption>
       </figure>
     </header>
   );
