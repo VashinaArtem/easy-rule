@@ -2485,9 +2485,6 @@ html[data-theme='night'] body {
 .paint-pigment + .swatch-row .swatch { width: clamp(2rem, 9vw, 2.6rem); height: auto; aspect-ratio: 1; }
 .room__stage { overflow: hidden; }
 
-@media (min-width: 901px) and (min-height: 561px) {
-  .room[data-dock='open'] .room__stage { right: calc(clamp(18rem, 24vw, 21rem) + var(--gutter) + 1rem); }
-}
 @media (max-width: 900px), (max-height: 560px) {
   .room { --dock-height: min(42dvh, 25rem); }
   .room .control-dock__head { padding-block: 0.2rem; }

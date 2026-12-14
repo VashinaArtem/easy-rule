@@ -77,14 +77,9 @@ export function compositionZone(width: number, height: number, sidePanelOpen = f
   ) {
     return { x: width * 0.03, y: height * 0.03, w: width * 0.94, h: height * 0.94 };
   }
-  // The dock has its own area. The remaining canvas is the whole mobile stage.
+  // Only mobile reserves space for the dock. On desktop it overlays the artwork.
   if (stageRoom?.dataset.dock === 'open' && mobile) {
     return { x: width * 0.04, y: height * 0.04, w: width * 0.92, h: height * 0.92 };
-  }
-  if (stageRoom?.dataset.dock === 'open') {
-    // At desktop sizes the panel is to the right, and the label remains below.
-    const bottom = Math.max(0.44, Math.min(0.76, labelBounds?.bottom ?? 0.74));
-    return { x: width * 0.09, y: height * 0.1, w: width * 0.82, h: height * (bottom - 0.12) };
   }
   if (stageRoom ? mobile : isPhoneLayout(width, height)) {
     if (width > height && (labelBounds?.left ?? 1) > 0.4) {
