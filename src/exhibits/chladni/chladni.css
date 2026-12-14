@@ -73,7 +73,7 @@
 }
 
 .chladni__strip {
-  position: absolute;
+  position: fixed;
   z-index: 16;
   left: var(--gutter);
   right: var(--gutter);
@@ -229,10 +229,13 @@
     font-size: 0.78rem;
     vertical-align: 0;
   }
+  .hlabel__action:has(.chladni__strip) {
+    display: contents;
+  }
   .chladni__strip {
-    left: 0.6rem;
-    right: 0.6rem;
-    bottom: 5.4rem;
+    position: static;
+    grid-column: 1 / -1;
+    order: -1;
   }
   .chladni__res {
     display: none;

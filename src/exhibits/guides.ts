@@ -113,7 +113,7 @@ export const exhibitGuides: Record<string, ExhibitGuideData> = {
     action: { ru: '«С начала» сразу запускает рост с чистого контура', en: '“Start over” immediately starts fresh growth' },
   },
   chladni: {
-    cue: { ru: 'Двигайте латунную шпильку на пластине или ползунок частот внизу', en: 'Drag the brass pin on the plate or the frequency bar below' },
+    cue: { ru: 'Потяните шпильку', en: 'Drag the brass pin' },
     demo: 'drag-handle',
     demoLabel: { ru: 'Схватите латунную шпильку и передвиньте её', en: 'Grab the brass pin and drag it' },
     formula: { ru: 'Ведите по полосе частот к золотым засечкам — там чёткие резонансы', en: 'Slide the frequency bar to gold ticks for crisp modes' },

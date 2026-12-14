@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { getHall, getOpenExhibit, neighbours, retiredExhibits } from '../exhibits/registry';
 import type { ArtworkProps, Hall, OpenExhibit } from '../exhibits/types';
@@ -175,11 +175,28 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
     }
   };
 
+  const about = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!sheet) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSheetState(null);
+    const dialog = about.current!;
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const show = () => {
+      if (dialog.open) dialog.close();
+      if (mq.matches) dialog.show();
+      else dialog.showModal();
+    };
+    show();
+    dialog.querySelector('.sheet__body')?.scrollTo(0, 0);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSheetState(null);
+    };
+    mq.addEventListener('change', show);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      dialog.close();
+      mq.removeEventListener('change', show);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [sheet]);
 
   const isThumb = typeof window !== 'undefined' && Boolean((window as unknown as { __THUMB__?: boolean }).__THUMB__);
@@ -283,12 +300,19 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
           </aside>
         ) : null}
 
-        {/* Pure About sheet: opens on the LEFT above the title/formula (never blocks Controls!) */}
-        <aside className="sheet sheet--left" hidden={!sheet} aria-label={t(S.aboutWork)}>
+        <dialog
+          ref={about}
+          className="sheet sheet--left"
+          aria-labelledby="about-title"
+          onCancel={() => setSheet(null)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSheet(null);
+          }}
+        >
           <div className="sheet__head">
-            <h2 className="sheet__title">{t(S.aboutBtn)}</h2>
+            <h2 className="sheet__title" id="about-title">{t(exhibit.title)}</h2>
             <button type="button" className="sheet__close" onClick={() => setSheet(null)} aria-label={t(S.close)}>
-              ×
+              {t(S.close)} <span aria-hidden="true">×</span>
             </button>
           </div>
           <div className="sheet__body">
@@ -302,7 +326,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
             <p className="sheet__howto">{t(exhibit.howTo)}</p>
             <div className="sheet__status" ref={setUnderstand} />
           </div>
-        </aside>
+        </dialog>
 
         <ExhibitGuideOverlay exhibitId={exhibit.id} open={guideOpen} onClose={() => setGuideOpen(false)} />
       </div>

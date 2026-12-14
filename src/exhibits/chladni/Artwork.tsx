@@ -234,7 +234,7 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
     if (paused) setPaused(false);
   };
 
-  // ---- The strip needs room at the bottom; the label and console sit above it ----
+  // ---- Reserve space for the desktop strip. On mobile it flows with the actions. ----
   useEffect(() => {
     const el = canvasRef.current?.closest<HTMLElement>('.room');
     el?.style.setProperty('--strip-h', '64px');
@@ -421,36 +421,35 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
       <RoomSlot slot="hint">{touched ? (sound ? null : t(L.hintSound)) : t(L.hint)}</RoomSlot>
 
       <RoomSlot slot="action">
-      <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
-          onClick={() => {
-            const i = Math.max(0, presets.findIndex((p) => p.id === activePreset?.id));
-            applyPreset(presets[(i + 1) % presets.length].id);
-          }}
-        >
-          {t(L.nextFigure)}
-        </button>
-      </div>
+        <div className="chladni__strip">
+          <FrequencyStrip
+            f={f}
+            f2={second ? f + df : null}
+            min={F_MIN}
+            max={fMax}
+            resonances={resList}
+            onChange={changeF}
+            label={t(L.frequency)}
+            valueText={valueText}
+            tickLabel={(r) => formatNumber(r.f, 0, lang)}
+          />
+          <button type="button" className="hbtn hbtn--quiet chladni__res" onClick={goResonance}>
+            {t(L.resonance)}
+          </button>
+        </div>
+        <div className="console" role="toolbar" aria-label={t(L.presets)}>
+          <button
+            type="button"
+            className="hbtn hbtn--primary"
+            onClick={() => {
+              const i = Math.max(0, presets.findIndex((p) => p.id === activePreset?.id));
+              applyPreset(presets[(i + 1) % presets.length].id);
+            }}
+          >
+            {t(L.nextFigure)}
+          </button>
+        </div>
       </RoomSlot>
-
-      <div className="chladni__strip">
-        <FrequencyStrip
-          f={f}
-          f2={second ? f + df : null}
-          min={F_MIN}
-          max={fMax}
-          resonances={resList}
-          onChange={changeF}
-          label={t(L.frequency)}
-          valueText={valueText}
-          tickLabel={(r) => formatNumber(r.f, 0, lang)}
-        />
-        <button type="button" className="hbtn hbtn--quiet chladni__res" onClick={goResonance}>
-          {t(L.resonance)}
-        </button>
-      </div>
 
       <RoomSlot slot="understand">
         <Group title={t(L.nowSounding)}>
