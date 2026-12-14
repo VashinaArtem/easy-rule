@@ -1147,14 +1147,6 @@ html[data-theme='night'] body {
   pointer-events: auto;
 }
 
-.control-dock__idle {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
 .hlabel__action:empty {
   display: none;
 }
@@ -1581,15 +1573,16 @@ html[data-theme='night'] body {
 }
 
 .control-dock__head {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.45rem 0.65rem 0.45rem 1rem;
+  padding: 0.45rem 0.65rem;
   border-bottom: 1px solid var(--line);
 }
 
 .control-dock__title {
+  grid-column: 2;
+  text-align: center;
   font-size: 0.8rem;
   font-weight: 280;
   color: var(--ink);
@@ -2117,6 +2110,12 @@ html[data-theme='night'] body {
     min-height: 1.95rem;
     font-size: 0.78rem;
   }
+  .room__route .guide-btn { display: none; }
+  .control-dock__idle {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
   .room__step-dir {
     font-size: 0.95rem;
     font-weight: 280;
@@ -2146,7 +2145,7 @@ html[data-theme='night'] body {
 
   .hlabel__actions {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+    grid-template-columns: minmax(0, 1fr) 3rem;
     margin-top: 0.65rem;
     align-items: stretch;
   }
@@ -2182,6 +2181,12 @@ html[data-theme='night'] body {
   }
 
   /* Smart mobile Controls: collapsed chip top-right, expanded compact bottom drawer leaving top 56% for the artwork! */
+  .control-dock[data-open='false'] {
+    top: max(3.6rem, calc(env(safe-area-inset-top) + 2.95rem));
+    right: 0.6rem;
+    left: auto;
+    bottom: auto;
+  }
   .control-dock[data-open='true'] {
     top: auto;
     left: max(0.65rem, calc(50% - 17rem));

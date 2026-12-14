@@ -13,7 +13,7 @@ export function GuideButton({ open, onToggle }: { open: boolean; onToggle: () =>
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      // Only the visible copy (action row or mobile dock) owns the invitation.
+      // Only the visible copy (navigation or mobile dock) owns the invitation.
       if (!button.current?.getClientRects().length) return;
       try {
         if (localStorage.getItem(SEEN_KEY)) return;
@@ -90,7 +90,7 @@ function measureCallouts(
   }
 
   // 2. Controls dock callout (left of .control-dock on desktop)
-  const dockEl = document.querySelector('.control-dock:not([hidden])');
+  const dockEl = document.querySelector('.control-dock');
   if (dockEl) {
     const r = dockEl.getBoundingClientRect();
     if (r.width > 10 && r.height > 10) {
@@ -103,16 +103,6 @@ function measureCallouts(
         arrow: 'right',
       });
     }
-  } else if (document.querySelector('.control-dock__chip')) {
-    const row = document.querySelector('.hlabel__actions')!.getBoundingClientRect();
-    out.push({
-      key: 'controls',
-      text: t(guide.controls),
-      x: Math.round(row.right + 16),
-      y: Math.round(row.bottom),
-      align: 'left',
-      arrow: 'none',
-    });
   }
 
   // 3. Single primary action callout (above .console)

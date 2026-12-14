@@ -63,9 +63,13 @@ function Retired({ hall }: { hall: Hall }) {
 function RoomBar({
   exhibit,
   hall,
+  guideOpen,
+  onToggleGuide,
 }: {
   exhibit: OpenExhibit;
   hall: Hall;
+  guideOpen: boolean;
+  onToggleGuide: () => void;
 }) {
   const t = useT();
   const { prev, next } = neighbours(exhibit.id);
@@ -97,6 +101,7 @@ function RoomBar({
             <span className="room__step-title">{t(S.endOfRoute)}</span>
           </Link>
         )}
+        <GuideButton open={guideOpen} onToggle={onToggleGuide} />
         <LangSwitch className="room__lang" />
       </nav>
     </header>
@@ -226,7 +231,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
         data-guide={guideOpen ? 'open' : 'closed'}
         data-dock={dockOpen ? 'open' : 'closed'}
       >
-        <RoomBar exhibit={exhibit} hall={hall} />
+        <RoomBar exhibit={exhibit} hall={hall} guideOpen={guideOpen} onToggleGuide={() => setGuideOpen(!guideOpen)} />
         <ArtworkStage exhibit={exhibit} />
 
         {/* Dynamic live status centered right under the artwork figure (e.g. Boy's surface normal loop) */}
@@ -255,38 +260,16 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
                 </svg>
               </button>
             ) : null}
-            {!isThumb ? (
-              <div className="control-dock__idle">
-                <GuideButton open={guideOpen} onToggle={() => setGuideOpen(!guideOpen)} />
-                <button
-                  type="button"
-                  className="control-dock__chip"
-                  aria-label={t(S.controlsBtn)}
-                  title={t(S.controlsBtn)}
-                  onClick={() => setDockOpen(!dockOpen)}
-                  aria-expanded={dockOpen}
-                >
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                    <path d="M2 6h3m5 0h8M2 14h8m5 0h3" />
-                    <circle cx="7.5" cy="6" r="2.5" />
-                    <circle cx="12.5" cy="14" r="2.5" />
-                  </svg>
-                </button>
-              </div>
-            ) : null}
             <div className="hlabel__action" ref={setAction} />
           </div>
         </section>
 
         {/* Unified collapsible Controls panel (top-right on desktop; compact bottom drawer on mobile) */}
         {!isThumb ? (
-          <aside className="control-dock" hidden={!dockOpen} data-open={dockOpen} aria-label={t(S.controlsBtn)}>
+          <aside className="control-dock" data-open={dockOpen} aria-label={t(S.controlsBtn)}>
             {dockOpen ? (
               <div className="control-dock__panel">
                 <div className="control-dock__head">
-                  <span className="dock-guide">
-                    <GuideButton open={guideOpen} onToggle={() => setGuideOpen(!guideOpen)} />
-                  </span>
                   <span className="control-dock__title">{t(S.controlsBtn)}</span>
                   <button
                     type="button"
@@ -303,7 +286,27 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
                   <div className="control-dock__slot" ref={setExplore} />
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <div className="control-dock__idle">
+                <span className="dock-guide">
+                  <GuideButton open={guideOpen} onToggle={() => setGuideOpen(!guideOpen)} />
+                </span>
+                <button
+                  type="button"
+                  className="control-dock__chip"
+                  aria-label={t(S.controlsBtn)}
+                  title={t(S.controlsBtn)}
+                  onClick={() => setDockOpen(true)}
+                  aria-expanded="false"
+                >
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <path d="M2 6h3m5 0h8M2 14h8m5 0h3" />
+                    <circle cx="7.5" cy="6" r="2.5" />
+                    <circle cx="12.5" cy="14" r="2.5" />
+                  </svg>
+                </button>
+              </div>
+            )}
           </aside>
         ) : null}
 

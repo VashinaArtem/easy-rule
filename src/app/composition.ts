@@ -43,12 +43,12 @@ export function observeCanvas(canvas: HTMLCanvasElement, sync: () => void) {
 export function observeComposition(label: HTMLElement) {
   const room = label.closest<HTMLElement>('.room')!;
   stageRoom = room;
-  const header = room.querySelector('.room__bar');
   const measure = () => {
     const height = room.clientHeight;
     if (!height) return;
     mobile = isPhoneLayout(room.clientWidth, height);
-    const top = header?.getBoundingClientRect().bottom ?? (labelBounds?.top ?? 0.15) * height;
+    const dock = room.querySelector('.control-dock[data-open="false"]');
+    const top = dock?.getBoundingClientRect().bottom ?? (labelBounds?.top ?? 0.15) * height;
     const { top: bottom, left } = label.getBoundingClientRect();
     room.style.setProperty('--label-height', (height - bottom) + 'px');
     if (bottom <= top) return;
@@ -60,7 +60,6 @@ export function observeComposition(label: HTMLElement) {
   const observer = new ResizeObserver(measure);
   observer.observe(room);
   observer.observe(label);
-  if (header) observer.observe(header);
   measure();
   return () => {
     observer.disconnect();
