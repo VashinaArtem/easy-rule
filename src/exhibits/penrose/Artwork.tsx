@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -193,9 +194,9 @@ export default function PenroseArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.tiling)}>
-        <button type="button" className="hbtn hbtn--primary" aria-pressed={showArcs} onClick={() => setShowArcs(!showArcs)}>
+        <WorkAction aria-pressed={showArcs} onClick={() => setShowArcs(!showArcs)}>
           {t(L.showRule)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

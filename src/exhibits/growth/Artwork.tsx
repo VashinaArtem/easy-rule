@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -301,9 +302,9 @@ export default function DifferentialGrowth() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.seedShape)}>
-        <button type="button" className="hbtn hbtn--primary" onClick={() => resetSim(shape, false)}>
+        <WorkAction onClick={() => resetSim(shape, false)}>
           {t(L.restart)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

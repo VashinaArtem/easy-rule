@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { RoomSlot } from '../../app/room';
 import { createFullscreenTriangle, createProgram, FULLSCREEN_VS, fitCanvas, flattenColors, getGL2, hexToRgb, ScaledTarget, type Program } from '../../gl/gl';
@@ -16,7 +17,7 @@ import { NEWTON_FS } from './shader';
 
 const HOME: PlaneView = { cx: 0, cy: -0.1, scale: 1.4 };
 // Spec v2 §5.3 glazes: cobalt, ochre, madder, malachite, plum, graphite.
-const ROOT_COLORS = ['#2E47F5', '#C99A2E', '#A8433A', '#2E6E57', '#6A3D7A', '#3A3F46'];
+const ROOT_COLORS = ['#2646FB', '#FFBB19', '#F23943', '#00AE79', '#9B41EB', '#394763'];
 const ROOT_NAMES: Localized[] = [
   { ru: 'кобальт', en: 'cobalt' },
   { ru: 'охра', en: 'ochre' },
@@ -287,9 +288,9 @@ export default function NewtonArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.rootsTitle)}>
-        <button type="button" className="hbtn hbtn--primary" disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
+        <WorkAction disabled={roots.length >= MAX_ROOTS} onClick={addRoot}>
           {t(L.addRoot)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

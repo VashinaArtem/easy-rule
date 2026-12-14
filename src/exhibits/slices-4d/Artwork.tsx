@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -250,9 +251,7 @@ export default function Slices4D() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.shape)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           aria-pressed={sweeping}
           onClick={() => {
             if (mode === 'projection') setMode('slice');
@@ -260,7 +259,7 @@ export default function Slices4D() {
           }}
         >
           {t(sweeping ? L.sweepStop : L.sweepPlay)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

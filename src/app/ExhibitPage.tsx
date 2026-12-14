@@ -226,6 +226,7 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
       <div
         className="room"
         data-room="hall"
+        data-work={exhibit.id}
         data-sheet={sheet ?? 'none'}
         data-guide={guideOpen ? 'open' : 'closed'}
         data-dock={dockOpen ? 'open' : 'closed'}
@@ -291,6 +292,8 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
                 <button
                   type="button"
                   className="control-dock__chip"
+                  aria-label={t(S.controlsBtn)}
+                  title={t(S.controlsBtn)}
                   onClick={() => setDockOpen(true)}
                   aria-expanded="false"
                 >
@@ -299,7 +302,6 @@ function HallRoom({ exhibit }: { exhibit: OpenExhibit }) {
                     <circle cx="7.5" cy="6" r="2.5" />
                     <circle cx="12.5" cy="14" r="2.5" />
                   </svg>
-                  <span>{t(S.controlsBtn)}</span>
                 </button>
               </div>
             )}

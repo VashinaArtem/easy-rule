@@ -12,33 +12,26 @@ export interface HallTheme {
   inkSoft: string;
   /** Hairlines and borders. */
   line: string;
-  /** Interface accent (focus, active state, markers). Cobalt across the building, tuned per wall for contrast. */
+  /** Interface accent (focus, active state, markers). Chosen for contrast with the hall wall. */
   ui: string;
   /** Material accents used by the works of the hall. */
   materials: Record<string, string>;
 }
 
+const infinity: HallTheme = {
+  scheme: 'light',
+  wall: '#EDEFEB',
+  surface: '#D5D9D3',
+  ink: '#15171D',
+  inkSoft: '#4A5157',
+  line: '#C3C8C1',
+  ui: '#2E47F5',
+  materials: { halo: '#8C9BFF', gold: '#B8913A' },
+};
+
 export const themes: Record<ThemeId, HallTheme> = {
-  lobby: {
-    scheme: 'light',
-    wall: '#F6EFDC',
-    surface: '#EAE0C7',
-    ink: '#192D49',
-    inkSoft: '#514D43',
-    line: '#B6AA91',
-    ui: '#2E47F5',
-    materials: {},
-  },
-  infinity: {
-    scheme: 'light',
-    wall: '#EDEFEB',
-    surface: '#D5D9D3',
-    ink: '#15171D',
-    inkSoft: '#4A5157',
-    line: '#C3C8C1',
-    ui: '#2E47F5',
-    materials: { halo: '#8C9BFF', gold: '#B8913A' },
-  },
+  lobby: { ...infinity },
+  infinity,
   chaos: {
     scheme: 'dark',
     wall: '#15120F',
@@ -46,7 +39,7 @@ export const themes: Record<ThemeId, HallTheme> = {
     ink: '#E9E2D2',
     inkSoft: '#A39A8B',
     line: '#3A332C',
-    ui: '#8C9BFF',
+    ui: '#F2C88D',
     materials: { bone: '#E9E2D2', ember: '#E3A857', lichen: '#8FA77A' },
   },
   harmony: {
@@ -56,7 +49,7 @@ export const themes: Record<ThemeId, HallTheme> = {
     ink: '#F0ECE3',
     inkSoft: '#9AA0BE',
     line: '#2B3576',
-    ui: '#8C9BFF',
+    ui: '#EAC777',
     materials: { brass: '#C9A35E', quartz: '#E6DDCB', steel: '#1E2127', milk: '#F0ECE3' },
   },
   space: {
@@ -76,7 +69,7 @@ export const themes: Record<ThemeId, HallTheme> = {
     ink: '#E4EEEC',
     inkSoft: '#8FA9A6',
     line: '#1C3F46',
-    ui: '#8C9BFF',
+    ui: '#78E2CF',
     materials: { limestone: '#D8D1C0', sunlight: '#F6EBC8', foam: '#E4EEEC' },
   },
 };

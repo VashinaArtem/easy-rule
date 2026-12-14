@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { compositionZone, type Zone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -234,15 +235,6 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
     if (paused) setPaused(false);
   };
 
-  // ---- Reserve space for the desktop strip. On mobile it flows with the actions. ----
-  useEffect(() => {
-    const el = canvasRef.current?.closest<HTMLElement>('.room');
-    el?.style.setProperty('--strip-h', '64px');
-    return () => {
-      el?.style.removeProperty('--strip-h');
-    };
-  }, []);
-
   // ---- Frame loop ----
   useFrameLoop(canvasRef, (dt) => {
     const s = sim.current;
@@ -438,16 +430,14 @@ export default function ChladniArtwork({ reducedMotion }: ArtworkProps) {
           </button>
         </div>
         <div className="console" role="toolbar" aria-label={t(L.presets)}>
-          <button
-            type="button"
-            className="hbtn hbtn--primary"
+          <WorkAction
             onClick={() => {
               const i = Math.max(0, presets.findIndex((p) => p.id === activePreset?.id));
               applyPreset(presets[(i + 1) % presets.length].id);
             }}
           >
             {t(L.nextFigure)}
-          </button>
+          </WorkAction>
         </div>
       </RoomSlot>
 

@@ -28,12 +28,12 @@ vec3 sampleAt(vec2 z) {
         float f = clamp(log2(log(max(d, 1e-30)) / log(EPS)), 0.0, 1.0);
         float k = max(0.0, float(n) - f);
         // Glaze on paper: fast convergence lifts toward paper, slow convergence deepens toward ink.
-        float paperMix = 0.42 * exp(-0.18 * k);
-        float inkMix = 1.0 - exp(-0.075 * max(0.0, k - 2.0));
+        float paperMix = 0.22 * exp(-0.24 * k);
+        float inkMix = smoothstep(6.0, 20.0, k);
         // Subtle engraving contour hatching as a second channel for iteration count.
-        float hatch = 0.96 + 0.04 * cos(k * 2.4);
+        float hatch = 0.985 + 0.015 * cos(k * 2.4);
         vec3 col = mix(u_colors[i], u_paper, paperMix);
-        col = mix(col, u_ink, clamp(inkMix * 0.88, 0.0, 0.92));
+        col = mix(col, u_ink, clamp(inkMix * 0.98, 0.0, 0.92));
         return col * hatch;
       }
     }

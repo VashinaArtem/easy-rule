@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -309,9 +310,9 @@ export default function LorenzArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.motion)}>
-        <button type="button" className="hbtn hbtn--primary" aria-pressed={mode === 'butterfly'} onClick={() => setMode(mode === 'butterfly' ? 'cloud' : 'butterfly')}>
+        <WorkAction aria-pressed={mode === 'butterfly'} onClick={() => setMode(mode === 'butterfly' ? 'cloud' : 'butterfly')}>
           {t(L.butterflies)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

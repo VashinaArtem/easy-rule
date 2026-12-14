@@ -2175,7 +2175,7 @@ html[data-theme='night'] body {
 
   .hlabel__actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) 3rem;
     margin-top: 0.65rem;
     align-items: stretch;
   }
@@ -2226,7 +2226,8 @@ html[data-theme='night'] body {
   }
   .control-dock[data-open='true'] .control-dock__panel {
     width: 100%;
-    max-height: min(54dvh, 30rem);
+    height: var(--dock-height);
+    max-height: none;
     padding-bottom: 0;
   }
   .control-dock[data-open='true'] .mini {
@@ -2256,21 +2257,18 @@ html[data-theme='night'] body {
   }
 
   .sheet--left {
-    --ink: #fff1d2;
-    --ink-soft: #eddcbb;
-    --ui: var(--ink);
-    --line: rgb(255 241 210 / 32%);
+
     position: fixed;
     inset: max(1rem, env(safe-area-inset-top)) 0 max(1rem, env(safe-area-inset-bottom));
     margin: auto;
     width: min(32rem, calc(100% - 1.5rem));
     height: fit-content;
     max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    background: rgb(17 43 114 / 82%);
+    background: color-mix(in srgb, var(--wall) 94%, transparent);
     border: none;
     border-radius: 1.3rem;
     box-shadow: inset 0 1px rgb(255 255 255 / 28%);
-    color-scheme: dark;
+
   }
 
   .sheet::backdrop { background: rgb(9 17 42 / 28%); }
@@ -2363,8 +2361,8 @@ html[data-theme='night'] body {
 
 /* The glass follows the light level of each hall, with a neutral tint. */
 .room {
-  --glass: light-dark(rgb(247 250 255 / 78%), rgb(22 29 47 / 80%));
-  --glass-edge: light-dark(rgb(39 52 85 / 17%), rgb(236 243 255 / 20%));
+  --glass: color-mix(in srgb, var(--wall) 84%, transparent);
+  --glass-edge: color-mix(in srgb, var(--ink) 20%, transparent);
   --glass-shadow: inset 0 1px rgb(255 255 255 / 22%), 0 4px 16px rgb(8 19 45 / 9%);
   --glass-blur: blur(20px) saturate(135%);
 }
@@ -2402,8 +2400,8 @@ html[data-theme='night'] body {
 .room .hlabel__about[aria-expanded='true'] {
   border: 1px solid rgb(255 255 255 / 25%);
   border-radius: 0.85rem;
-  background: light-dark(rgb(34 61 213 / 88%), rgb(184 199 255 / 87%));
-  color: light-dark(white, #101934);
+  background: color-mix(in srgb, var(--ui) 93%, transparent);
+  color: var(--wall);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-shadow);
@@ -2433,25 +2431,23 @@ html[data-theme='night'] body {
 .landmark-card[aria-current='true'] { color: var(--ui); background: color-mix(in srgb, var(--ui) 9%, transparent); }
 .landmark-grid { margin-top: 0.85rem; }
 
-/* Fade busy artwork beneath the label without outlining the glyphs. */
-.room__bar::before, .hlabel::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
+/* Keep full-bleed work clear of the type without washing out its edges. */
+.room__bar { background: color-mix(in srgb, var(--wall) 90%, transparent); }
+@media (min-width: 901px) and (min-height: 561px) {
+  .room[data-work='chladni'] { --strip-h: 64px; }
+  html:not([data-thumb]) .room[data-work='newton'] .room__stage { top: 4.5rem; }
 }
-.room__bar::before {
-  inset: 0 0 -1.5rem;
-  background: linear-gradient(var(--wall), color-mix(in srgb, var(--wall) 78%, transparent) 55%, transparent);
-}
-.hlabel::before {
-  inset: -2.5rem -3rem -2rem calc(-1 * var(--gutter));
-  background: linear-gradient(transparent, var(--wall) 32%, var(--wall));
-  mask-image: linear-gradient(to right, black 80%, transparent);
+.room[data-work="newton"] .hlabel,
+.room[data-work="gray-scott"] .hlabel,
+.room[data-work="mandelbrot"] .hlabel,
+.room[data-work="julia"] .hlabel,
+.room[data-work="fluid"] .hlabel {
+  background: color-mix(in srgb, var(--wall) 92%, transparent);
+  box-shadow: 0 0 0 0.65rem color-mix(in srgb, var(--wall) 92%, transparent);
+  border-radius: 0.5rem;
 }
 @media (max-width: 900px), (max-height: 560px) {
-  .hlabel::before { right: calc(-1 * var(--gutter)); mask-image: none; }
-  .room .hlabel__about { min-height: 3rem; }
+
   .room .guide-mobile-stack { bottom: calc(4.5rem + env(safe-area-inset-bottom)); max-height: 40dvh; }
   .room .guide-overlay__dismiss { bottom: max(0.6rem, env(safe-area-inset-bottom)); }
 }
@@ -2481,4 +2477,66 @@ html[data-theme='night'] body {
   .landmark-grid { margin-top: 0.4rem; }
   .landmark-card canvas { aspect-ratio: 2 / 1; }
   .control-dock__head { padding-block: 0.2rem; }
+}
+
+/* Compact controls and a separate viewport for the work while adjusting it. */
+.room .control-dock__chip,
+.room .hlabel__actions .hbtn--primary {
+  width: 3rem;
+  height: 3rem;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+.room .control-dock__chip { width: 44px; height: 44px; }
+.room .hlabel__about { min-height: 3rem; padding-inline: 1.2rem; }
+.room .hlabel__actions .hbtn--primary[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--wall);
+}
+.room .hlabel__actions .hbtn--primary:active { transform: scale(0.94); }
+.room .sheet__close {
+  border-radius: 0.9rem;
+  color: var(--ui);
+}
+.room .control-dock__panel { background: color-mix(in srgb, var(--wall) 95%, var(--surface)); }
+.room .control-dock__body { display: block; min-height: 0; }
+.control-dock__slot:not(:empty) + .control-dock__slot:not(:empty) { margin-top: 1rem; }
+.control-dock .mode-card { padding: 0.6rem 0.75rem; }
+.control-dock .mode-card__title { font-weight: 500; }
+.control-dock .mode-card__note { margin-top: 0.18rem; }
+.control-dock .mode-list + .stage-chip-row { margin-top: 0.85rem; }
+.paint-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+.paint-pigment { font-size: 0.86rem; margin-top: 1rem; color: var(--ink-soft); }
+.paint-pigment + .swatch-row { margin: 0.75rem 0.25rem 1.2rem; }
+.paint-pigment + .swatch-row .swatch { width: clamp(2rem, 9vw, 2.6rem); height: auto; aspect-ratio: 1; }
+.room__stage { overflow: hidden; }
+
+@media (min-width: 901px) and (min-height: 561px) {
+  .room[data-dock='open'] .room__stage { right: calc(clamp(18rem, 24vw, 21rem) + var(--gutter) + 1rem); }
+}
+@media (max-width: 900px), (max-height: 560px) {
+  .room { --dock-height: min(42dvh, 25rem); }
+  .room .control-dock__head { padding-block: 0.2rem; }
+  .room .control-dock__body { padding: 0.65rem 0.85rem 0.8rem; }
+  .control-dock .mode-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-dock .mode-card { padding: 0.5rem; }
+  .control-dock .mode-card:only-child { grid-column: 1 / -1; }
+  .room .hlabel__about { width: fit-content; }
+  .room .control-dock .mode-card__note { font-size: 0.74rem; }
+  .room[data-dock='open'] .room__stage {
+    top: max(3.55rem, calc(env(safe-area-inset-top) + 2.95rem));
+    bottom: calc(var(--dock-height) + max(0.65rem, env(safe-area-inset-bottom)) + 0.65rem);
+  }
+  .room[data-work='newton'][data-dock='closed'] .room__stage {
+    top: max(3.55rem, calc(env(safe-area-inset-top) + 2.95rem));
+    bottom: calc(var(--label-height, 8rem) + 0.85rem);
+  }
+  .room[data-work='newton'] .hlabel { background: none; box-shadow: none; }
+}
+@media (orientation: landscape) and (max-width: 900px), (max-height: 560px) and (orientation: landscape) {
+  .room { --dock-width: min(43vw, 22rem); --dock-height: calc(100dvh - 4.75rem); }
+  .room .control-dock[data-open='true'] { left: auto; right: 0.65rem; width: var(--dock-width); }
+  .room[data-dock='open'] .room__stage { bottom: 0; right: calc(var(--dock-width) + 1.3rem); }
+  .room[data-work='newton'][data-dock='closed'] .room__stage { bottom: 0; right: 50%; }
 }

@@ -17,17 +17,22 @@ export function isPhoneLayout(width: number, height: number): boolean {
 
 // All renderers share one stage. Cache the measured space in fractions so
 // drawing and hit testing agree for both CSS and device pixel coordinates.
-let portraitBounds: { top: number; bottom: number } | undefined;
+let stageRoom: HTMLElement | null = null;
+let mobile = false;
+let labelBounds: { top: number; bottom: number } | undefined;
 
 export function observeComposition(label: HTMLElement) {
-  const room = label.closest('.room')!;
+  const room = label.closest<HTMLElement>('.room')!;
+  stageRoom = room;
   const measure = () => {
     const height = room.clientHeight;
     if (!height) return;
+    mobile = isPhoneLayout(room.clientWidth, height);
     const dock = room.querySelector('.control-dock[data-open="false"]');
-    const top = dock?.getBoundingClientRect().bottom ?? (portraitBounds?.top ?? 0.15) * height;
+    const top = dock?.getBoundingClientRect().bottom ?? (labelBounds?.top ?? 0.15) * height;
     const bottom = label.getBoundingClientRect().top;
-    if (bottom > top) portraitBounds = { top: top / height, bottom: bottom / height };
+    room.style.setProperty('--label-height', (height - bottom) + 'px');
+    if (bottom > top) labelBounds = { top: top / height, bottom: bottom / height };
   };
   const observer = new ResizeObserver(measure);
   observer.observe(room);
@@ -35,7 +40,8 @@ export function observeComposition(label: HTMLElement) {
   measure();
   return () => {
     observer.disconnect();
-    portraitBounds = undefined;
+    stageRoom = null;
+    labelBounds = undefined;
   };
 }
 
@@ -48,17 +54,30 @@ export function compositionZone(width: number, height: number, sidePanelOpen = f
   ) {
     return { x: width * 0.03, y: height * 0.03, w: width * 0.94, h: height * 0.94 };
   }
+  // The dock has its own area. The remaining canvas is the whole mobile stage.
+  if (stageRoom?.dataset.dock === 'open' && mobile) {
+    return { x: width * 0.04, y: height * 0.04, w: width * 0.92, h: height * 0.92 };
+  }
+  if (stageRoom?.dataset.dock === 'open') {
+    // At desktop sizes the panel is to the right, and the label remains below.
+    const bottom = Math.max(0.44, Math.min(0.76, labelBounds?.bottom ?? 0.74));
+    return { x: width * 0.09, y: height * 0.1, w: width * 0.82, h: height * (bottom - 0.12) };
+  }
   if (isPhoneLayout(width, height)) {
     if (width > height) {
       // Landscape phone: label and console sit in the right column.
       return { x: width * 0.04, y: height * 0.12, w: width * 0.62, h: height * 0.8 };
     }
-    const { top, bottom } = portraitBounds ?? { top: 0.15, bottom: 0.79 };
+    const { top, bottom } = labelBounds ?? { top: 0.15, bottom: 0.79 };
     const h = Math.max(0.1, bottom - top - 0.04) * height;
     return { x: width * 0.04, y: ((top + bottom) * height - h) / 2, w: width * 0.92, h };
   }
   // About and Controls float above the hall. The figure stays centered either way.
   void sidePanelOpen;
+  if (stageRoom?.dataset.work === 'chladni' && labelBounds) {
+    const bottom = Math.max(0.44, Math.min(0.76, labelBounds.bottom));
+    return { x: width * 0.15, y: height * 0.1, w: width * 0.7, h: height * (bottom - 0.12) };
+  }
   const w = width * 0.7;
   return { x: (width - w) / 2, y: height * 0.1, w, h: height * 0.64 };
 }

@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -221,9 +222,9 @@ export default function FourierArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.shape)}>
-        <button type="button" className="hbtn hbtn--primary" aria-pressed={drawing} onClick={() => setDrawing((d) => !d)}>
+        <WorkAction aria-pressed={drawing} onClick={() => setDrawing((d) => !d)}>
           {t(drawing ? L.cancel : L.drawOwn)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

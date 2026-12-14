@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomSlot } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
@@ -295,9 +296,9 @@ export default function MandelbrotArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.places)}>
-        <button type="button" className="hbtn hbtn--primary" onClick={flyNext}>
-          {t(L.nextPlace)} →
-        </button>
+        <WorkAction onClick={flyNext}>
+          {t(L.nextPlace)}
+        </WorkAction>
       </div>
       </RoomSlot>
 

@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -267,9 +268,9 @@ export default function LissajousArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button type="button" className="hbtn hbtn--primary" aria-pressed={autoCycle} onClick={() => setAutoCycle((a) => !a)}>
+        <WorkAction aria-pressed={autoCycle} onClick={() => setAutoCycle((a) => !a)}>
           {t(autoCycle ? L.autoStop : L.autoStart)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

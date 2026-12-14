@@ -15,7 +15,7 @@
   pointer-events: none;
   background: url('/paper-grain.svg');
   mix-blend-mode: multiply;
-  opacity: 0.19;
+  opacity: 0.065;
 }
 
 .hero__mast {

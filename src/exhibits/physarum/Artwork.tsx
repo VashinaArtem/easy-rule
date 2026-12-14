@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -242,9 +243,7 @@ export default function Physarum() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           onClick={() => {
             const idx = PRESETS.findIndex((pr) => pr.id === preset.id);
             setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
@@ -252,7 +251,7 @@ export default function Physarum() {
           }}
         >
           {t(L.nextPreset)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

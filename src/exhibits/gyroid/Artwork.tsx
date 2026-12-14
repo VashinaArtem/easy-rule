@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { compositionZone } from '../../app/composition';
@@ -459,14 +460,12 @@ export default function GyroidExhibit() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.sliceBtn)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           aria-pressed={isCut}
           onClick={() => setCutZ(isCut ? 1 : 0.22)}
         >
           {t(isCut ? L.fullBtn : L.sliceBtn)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

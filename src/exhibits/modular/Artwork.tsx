@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -176,9 +177,9 @@ export default function ModularArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.curves)}>
-        <button type="button" className="hbtn hbtn--primary" aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
+        <WorkAction aria-pressed={playing} onClick={() => setPlaying((p) => !p)}>
           {t(playing ? L.stop : L.play)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -379,9 +380,7 @@ export default function FluidExhibit() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.comb)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           aria-pressed={combMode}
           onClick={() => {
             setCombMode(true);
@@ -395,7 +394,7 @@ export default function FluidExhibit() {
           }}
         >
           {t(L.comb)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 
@@ -416,20 +415,20 @@ export default function FluidExhibit() {
         />
         {dockTab === 'paint' ? (
           <Group title={t(L.paletteTitle)}>
-            <div className="mode-list">
+            <div className="paint-presets">
               {PRESETS.map((pr) => (
                 <button
                   key={pr.id}
                   type="button"
-                  className="mode-card"
+                  className="stage-chip"
                   aria-pressed={preset.id === pr.id}
                   onClick={() => setPresetId(pr.id)}
                 >
-                  <span className="mode-card__title">{t(pr.name)}</span>
-                  <span className="mode-card__note">{t(pr.note)}</span>
+                  {t(pr.name)}
                 </button>
               ))}
             </div>
+            <p className="paint-pigment">{t(L.pigmentLabel)} · {t(EBRU_PIGMENTS[pigmentIdx].name)}</p>
             <div className="swatch-row" role="group" aria-label={t(L.pigmentLabel)}>
               {EBRU_PIGMENTS.map((p, idx) => (
                 <button

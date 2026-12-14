@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -329,16 +330,14 @@ export default function Attractors() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           onClick={() => {
             const idx = PRESETS.findIndex((p) => p.family === family && Math.abs(p.a - a) < 0.02 && Math.abs(p.b - b) < 0.02);
             applyPreset(PRESETS[(idx + 1) % PRESETS.length]);
           }}
         >
           {t(L.nextPreset)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

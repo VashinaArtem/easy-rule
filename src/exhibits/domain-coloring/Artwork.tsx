@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -461,16 +462,14 @@ export default function DomainColoring() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           onClick={() => {
             const idx = PRESETS.findIndex((p) => p.id === preset.id);
             setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
           }}
         >
           {t(L.nextFn)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

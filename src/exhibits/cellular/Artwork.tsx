@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -486,9 +487,7 @@ export default function ArtificialLife() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.modes)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           onClick={() => {
             const order: LifeMode[] = ['lenia', 'conway', 'particle'];
             setMode(order[(order.indexOf(mode) + 1) % order.length]);
@@ -496,7 +495,7 @@ export default function ArtificialLife() {
           }}
         >
           {t(L.nextWorld)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

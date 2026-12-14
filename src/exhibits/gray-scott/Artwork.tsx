@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RoomSlot } from '../../app/room';
 import { fitCanvas } from '../../gl/gl';
@@ -218,9 +219,9 @@ export default function GrayScottArtwork({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presetsTitle)}>
-        <button type="button" className="hbtn hbtn--primary" onClick={nextPreset}>
+        <WorkAction onClick={nextPreset}>
           {t(L.nextPattern)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { compositionZone } from '../../app/composition';
@@ -496,16 +497,14 @@ export default function BoyExhibit({ reducedMotion }: ArtworkProps) {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.presets)}>
-        <button
-          type="button"
-          className="hbtn hbtn--primary"
+        <WorkAction
           onClick={() => {
             const idx = PRESETS.findIndex((p) => p.id === preset.id);
             setPresetId(PRESETS[(idx + 1) % PRESETS.length].id);
           }}
         >
           {t(L.nextPreset)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

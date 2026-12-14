@@ -12,7 +12,7 @@ import { S } from '../i18n/strings';
 import { creatorName } from '../site/creator';
 
 const compact = window.matchMedia('(max-width: 760px), (orientation: portrait)');
-const ink = getPalette('ink');
+const ink = getPalette('print');
 const MAP_VIEW: PlaneView = { cx: -0.6, cy: 0, scale: 1.25 };
 
 /** Point near the main cardioid boundary: c(θ) = r(e^{iθ}/2 − e^{2iθ}/4). */

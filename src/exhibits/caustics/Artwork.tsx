@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -308,9 +309,9 @@ export default function CausticsExhibit() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.twoDrops)}>
-        <button type="button" className="hbtn hbtn--primary" onClick={triggerTwoDrops}>
+        <WorkAction onClick={triggerTwoDrops}>
           {t(L.twoDrops)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 

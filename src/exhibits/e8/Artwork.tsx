@@ -1,3 +1,4 @@
+import { WorkAction } from '../../ui/WorkAction';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compositionZone } from '../../app/composition';
 import { RoomSlot, useRoom } from '../../app/room';
@@ -298,9 +299,9 @@ export default function E8Symmetry() {
 
       <RoomSlot slot="action">
       <div className="console" role="toolbar" aria-label={t(L.crystallize)}>
-        <button type="button" className="hbtn hbtn--primary" onClick={crystallize}>
+        <WorkAction onClick={crystallize}>
           {t(L.crystallize)}
-        </button>
+        </WorkAction>
       </div>
       </RoomSlot>
 
