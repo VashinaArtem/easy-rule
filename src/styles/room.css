@@ -1147,6 +1147,14 @@ html[data-theme='night'] body {
   pointer-events: auto;
 }
 
+.control-dock__idle {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
 .hlabel__action:empty {
   display: none;
 }
@@ -2092,15 +2100,6 @@ html[data-theme='night'] body {
     padding: 0 0.22rem;
     font-size: 0.78rem;
   }
-  .guide-btn {
-    min-width: 2.2rem;
-    min-height: 2.2rem;
-    padding: 0;
-    justify-content: center;
-  }
-  .guide-btn__label {
-    display: none;
-  }
 
   /* Clean minimal mobile label: Title + Formula + About button (hide distracting hint text) */
   .hlabel {
@@ -2117,17 +2116,6 @@ html[data-theme='night'] body {
     margin-top: 0;
     min-height: 1.95rem;
     font-size: 0.78rem;
-  }
-  .room__route .guide-btn {
-    display: none;
-  }
-  .dock-guide {
-    display: inline-flex;
-  }
-  .control-dock__idle {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
   }
   .room__step-dir {
     font-size: 0.95rem;
@@ -2158,7 +2146,7 @@ html[data-theme='night'] body {
 
   .hlabel__actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 3rem;
+    grid-template-columns: 3rem minmax(0, 1fr) 3rem;
     margin-top: 0.65rem;
     align-items: stretch;
   }
@@ -2194,12 +2182,6 @@ html[data-theme='night'] body {
   }
 
   /* Smart mobile Controls: collapsed chip top-right, expanded compact bottom drawer leaving top 56% for the artwork! */
-  .control-dock[data-open='false'] {
-    top: max(3.6rem, calc(env(safe-area-inset-top) + 2.95rem));
-    right: 0.6rem;
-    left: auto;
-    bottom: auto;
-  }
   .control-dock[data-open='true'] {
     top: auto;
     left: max(0.65rem, calc(50% - 17rem));
@@ -2320,9 +2302,6 @@ html[data-theme='night'] body {
   align-items: center;
 }
 
-.control-dock__head .dock-guide .guide-btn__label {
-  display: none;
-}
 
 @media (max-width: 900px), (max-height: 560px) {
   .dock-guide {
@@ -2373,8 +2352,13 @@ html[data-theme='night'] body {
 .control-dock__title { font-size: 0.95rem; }
 .control-dock__min { border-radius: 50%; font-size: 1.45rem; }
 .control-dock__min:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.room .guide-btn[data-invite] { padding-inline: 0.65rem; color: var(--ui); }
-.room .guide-btn[data-invite] .guide-btn__label { display: inline; }
+/* The first-visit hint must not move either target during a tap. */
+@media (prefers-reduced-motion: no-preference) {
+  .guide-btn[data-invite] .guide-btn__mark { animation: guide-invite 1.5s ease-in-out 3; }
+}
+@keyframes guide-invite {
+  50% { transform: scale(1.15); box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 12%, transparent); }
+}
 .room :is(.hlabel__about, .guide-overlay__dismiss):hover {
   border-color: var(--ui);
 }
@@ -2552,4 +2536,3 @@ html[data-theme='night'] body {
 .room :is(.guide-btn, .control-dock__chip):is(:hover, [aria-expanded='true'], [data-invite]) {
   color: var(--ui);
 }
-.room .guide-btn:not([data-invite]) .guide-btn__label { display: none; }
